@@ -337,10 +337,10 @@ count = 1
 
 ### Публикация на GitHub Pages
 
-Курс лежит в репозитории `FedotovFrontalex/rust_course`, его сайт публикуется на GitHub Pages: <https://fedotovfrontalex.github.io/rust_course/>.
+Курс лежит в репозитории `FedotovFrontalex/rust_course`, его сайт публикуется на GitHub Pages: <https://rust-course.ru/> (прежний адрес <https://fedotovfrontalex.github.io/rust_course/> перенаправляет на него).
 
 - `.github/workflows/pages.yml` собирает сайт и публикует его при каждом изменении в ветке `main`. Ход сборки — на вкладке Actions репозитория.
 - Сам сайт включается один раз в настройках репозитория: Settings → Pages → Source → `GitHub Actions`. Без этого сборка проходит, но публикация не запускается.
 - Сборка та же, что описана выше, но с ключом `-Public`: публичная версия без служебных страниц `PROGRESS.md` и `AUTHORING.md`. Адрес репозитория передаётся ключом `-RepositoryUrl` — по нему идут ссылки на эти страницы. Посмотреть публичную версию локально: `powershell -File tools/build-site.ps1 -Public -RepositoryUrl https://github.com/FedotovFrontalex/rust_course`.
 - В репозиторий не попадают папки `target/` (сборки практики), `site/book/` и сгенерированные копии материалов в `site/src/` — они перечислены в `.gitignore`.
-- Свой домен привязывается так: файл `CNAME` с именем домена кладётся в `site/` рядом с `book.toml` (mdBook копирует его в `site/book`); домен вписывается в Settings → Pages → Custom domain репозитория; у регистратора добавляются записи DNS — для поддомена `CNAME` на `fedotovfrontalex.github.io`, для домена без `www` записи `A` на адреса `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`. После этого в `site/book.toml` заменяется `site-url`.
+- Домен `rust-course.ru` вписан в Settings → Pages → Custom domain репозитория и хранится там: при публикации через Actions файл `CNAME` не нужен. Записи DNS у регистратора — для имени `@`: четыре записи `A` на адреса `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` и четыре записи `AAAA` на адреса `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`. Тот же адрес записан в `site-url` файла `site/book.toml` — от него зависит страница «не найдено». При смене домена правятся оба места.

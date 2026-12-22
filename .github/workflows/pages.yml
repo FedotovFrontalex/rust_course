@@ -1,5 +1,5 @@
 # Публикация сайта курса на GitHub Pages: при каждом изменении в ветке main сайт
-# собирается заново и выкладывается на https://fedotovfrontalex.github.io/rust_course/
+# собирается заново и выкладывается на https://rust-course.ru/
 name: Сайт курса
 
 on:

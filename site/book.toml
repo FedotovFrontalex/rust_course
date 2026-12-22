@@ -19,8 +19,8 @@ no-section-label = true
 additional-css = ["custom.css"]
 # Русские подписи вместо английских у кнопок, поиска и тем; поиск по-русски.
 additional-js = ["ru.js", "search-ru.js"]
-# Адрес опубликованного сайта: по нему страница «не найдено» (404) находит стили и ссылки.
-site-url = "https://fedotovfrontalex.github.io/rust_course/"
+# Адрес сайта с собственным доменом: по нему страница «не найдено» (404) находит стили и ссылки.
+site-url = "https://rust-course.ru/"
 # Значок-ссылка на репозиторий курса в меню сайта.
 git-repository-url = "https://github.com/FedotovFrontalex/rust_course"
 
