@@ -1,0 +1,17 @@
+[package]
+name = "m18_practice"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# Урок 18.3: малые коллекции в стеке.
+smallvec = "1"
+
+[dev-dependencies]
+# Урок 18.1: микробенчмарки Criterion.
+criterion = "0.8"
+# Урок 18.2: аллокации кучи.
+dhat = "0.3"
+
+[features]
+solutions = []

@@ -1,0 +1,25 @@
+[package]
+name = "m16_practice"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# Урок 16.3: события (задачам нужны только типы `Interest` и `Token`).
+mio = { version = "1", features = ["net"] }
+# Урок 16.4-16.6: буферы и асинхронные решения.
+bytes = "1"
+tokio = { version = "1", features = ["macros", "rt", "time", "sync", "io-util"] }
+# Урок 16.4: типы http и службы hyper (без сети — только уровень типов).
+http = "1"
+hyper = "1"
+http-body-util = "0.1"
+# Урок 16.5: абстракция Service (два типажа без возможностей).
+tower-service = "0.3"
+tower-layer = "0.3"
+
+[dev-dependencies]
+# Урок 16.4: асинхронные тесты; урок 16.5 добавил время для таймаутов.
+tokio = { version = "1", features = ["macros", "rt", "time"] }
+
+[features]
+solutions = []

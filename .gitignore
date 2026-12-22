@@ -1,0 +1,16 @@
+# Сборочные папки Rust (cargo build, cargo test) — несколько гигабайт, собираются заново.
+target/
+
+# Сгенерированный сайт и копии материалов: их пересоздаёт tools/build-site.ps1.
+# Вручную в site/src правится только intro.md.
+site/book/
+site/src/*
+!site/src/intro.md
+
+# Служебные файлы Windows и редакторов.
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
+*.log

@@ -1,0 +1,8 @@
+[package]
+name = "settings"
+version = "0.1.0"
+edition = "2024"
+
+[lints.clippy]
+missing_errors_doc = "warn"
+missing_panics_doc = "warn"

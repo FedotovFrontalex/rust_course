@@ -1,0 +1,37 @@
+[package]
+name = "m00_practice"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+solutions = []
+
+[[bin]]
+name = "fixed_01"
+path = "src/solutions/fixed_01.rs"
+required-features = ["solutions"]
+
+[[bin]]
+name = "fixed_02"
+path = "src/solutions/fixed_02.rs"
+required-features = ["solutions"]
+
+[[bin]]
+name = "fixed_03"
+path = "src/solutions/fixed_03.rs"
+required-features = ["solutions"]
+
+[[bin]]
+name = "fixed_04"
+path = "src/solutions/fixed_04.rs"
+required-features = ["solutions"]
+
+[[bin]]
+name = "fixed_05"
+path = "src/solutions/fixed_05.rs"
+required-features = ["solutions"]
+
+[[bin]]
+name = "fixed_06"
+path = "src/solutions/fixed_06.rs"
+required-features = ["solutions"]

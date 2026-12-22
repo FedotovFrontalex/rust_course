@@ -1,0 +1,37 @@
+[package]
+name = "m15_practice"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# Урок 15.1: сериализация.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+# Урок 15.2: аргументы командной строки.
+clap = { version = "4", features = ["derive"] }
+# Урок 15.3: журнал.
+log = "0.4"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+# Урок 15.4: повседневные задачи.
+regex = "1"
+time = { version = "0.3", features = ["macros", "formatting", "parsing"] }
+uuid = { version = "1", features = ["v4"] }
+rand = "0.10"
+bytes = "1"
+# Урок 15.5: HTTP-клиент (задачам нужны только типы `StatusCode` и `Method`).
+reqwest = { version = "0.13", default-features = false }
+# Урок 15.6: криптография (`jsonwebtoken` нужен поставщик — включена возможность `rust_crypto`).
+sha2 = "0.11"
+hmac = "0.13"
+hex = "0.4"
+argon2 = "0.6"
+getrandom = "0.4"
+jsonwebtoken = { version = "12", features = ["rust_crypto"] }
+# Урок 15.7: кодогенерация и gRPC (задачам нужны только типаж `Message` и типы `Status`, `Code`).
+prost = "0.14"
+tonic = { version = "0.14", default-features = false }
+
+[features]
+solutions = []

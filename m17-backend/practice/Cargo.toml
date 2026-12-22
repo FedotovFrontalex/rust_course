@@ -1,0 +1,27 @@
+[package]
+name = "m17_practice"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# Урок 17.1: axum и Tokio (serde — для экстрактора и ответа Json).
+axum = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Урок 17.3: база данных (SQLite собирается из исходников — сборке нужны C-инструменты).
+sqlx = { version = "0.9", features = ["runtime-tokio", "sqlite"] }
+# Урок 17.5: аутентификация (jsonwebtoken нужен поставщик — возможность rust_crypto).
+argon2 = "0.6"
+jsonwebtoken = { version = "12", features = ["rust_crypto"] }
+# Урок 17.6: слои tower-http (умолчаний нет — возможности включают по слою).
+tower-http = { version = "0.7", features = ["timeout", "limit", "trace"] }
+tower = { version = "0.5", features = ["util"] }
+
+[dev-dependencies]
+# Урок 17.1: тесты обработчиков и маршрутизаторов без сети.
+http-body-util = "0.1"
+tokio = { version = "1", features = ["macros", "rt"] }
+tower = { version = "0.5", features = ["util"] }
+
+[features]
+solutions = []

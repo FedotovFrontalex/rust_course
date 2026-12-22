@@ -1,0 +1,43 @@
+# Настройка сайта курса. Сайт собирается в site/book скриптом tools/build-site.ps1.
+# Папка site/src создаётся этим же скриптом заново; вручную в ней правится только intro.md.
+
+[book]
+title = "Rust: с нуля до профессионала"
+language = "ru"
+description = "Практический курс языка Rust: от первой программы до профессиональных специализаций"
+
+# Издание языка для кнопки «запустить» (Rust Playground) и для команды mdbook test.
+[rust]
+edition = "2024"
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
+smart-punctuation = true
+# В оглавлении нет автонумерации: номера уже стоят в названиях уроков.
+no-section-label = true
+additional-css = ["custom.css"]
+# Русские подписи вместо английских у кнопок, поиска и тем; поиск по-русски.
+additional-js = ["ru.js", "search-ru.js"]
+# Адрес опубликованного сайта: по нему страница «не найдено» (404) находит стили и ссылки.
+site-url = "https://fedotovfrontalex.github.io/rust_course/"
+# Значок-ссылка на репозиторий курса в меню сайта.
+git-repository-url = "https://github.com/FedotovFrontalex/rust_course"
+
+# Оглавление свёрнуто до модулей; текущий модуль раскрывается сам.
+[output.html.fold]
+enable = true
+level = 0
+
+# Код из уроков запускается на Rust Playground и правится прямо на странице.
+[output.html.playground]
+editable = true
+copyable = true
+
+[output.html.print]
+enable = true
+
+[output.html.search]
+use-boolean-and = false
+expand = true
+heading-split-level = 3

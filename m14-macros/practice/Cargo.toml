@@ -1,0 +1,15 @@
+[package]
+name = "m14_practice"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+m14_derive = { path = "derive" }
+
+[dev-dependencies]
+trybuild = "1"
+
+[features]
+solutions = ["m14_derive/solutions"]
+# включает тесты задачи 5 урока 14.4 — пока она не решена, они не компилируются
+star = []

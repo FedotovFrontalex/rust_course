@@ -1,0 +1,16 @@
+//! Задачи Модуля 13. `unsafe` и взаимодействие с C.
+//!
+//! Задачи урока NN — в файле `lesson_NN.rs`, тесты к ним — в `lesson_NN_tests.rs`.
+//! Проверка из папки `practice`: `cargo test lesson_NN`.
+
+pub mod exam;
+pub mod lesson_01;
+pub mod lesson_02;
+pub mod lesson_03;
+pub mod lesson_04;
+pub mod lesson_05;
+pub mod lesson_06;
+pub mod lesson_07;
+
+#[cfg(feature = "solutions")]
+pub mod solutions;

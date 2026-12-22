@@ -1,0 +1,20 @@
+[package]
+name = "m10_practice"
+version = "0.1.0"
+edition = "2024"
+
+[dev-dependencies]
+criterion = "0.8"
+mockall = "0.15"
+proptest = "1"
+tempfile = "3"
+
+[features]
+solutions = []
+
+[[bench]]
+name = "lesson_05"
+harness = false
+
+[dependencies]
+tempfile = "3"

@@ -1,0 +1,18 @@
+[package]
+name = "m12_practice"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+futures = "0.3"
+tokio = { version = "1", features = [
+    "rt", "rt-multi-thread", "macros", "time", "sync", "io-util", "net", "fs",
+] }
+tokio-stream = "0.1"
+tokio-util = { version = "0.7", features = ["rt"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }
+
+[features]
+solutions = []

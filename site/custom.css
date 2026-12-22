@@ -1,0 +1,62 @@
+/* Дополнения к теме сайта. Применяются после стандартных стилей mdBook. */
+
+/* Цветные блоки уроков («Совет», «Запомните», «Частая ошибка»…).
+   mdBook ставит английское название типа; мы его прячем и оставляем значок,
+   а русская метка идёт в тексте блока. */
+.blockquote-tag {
+    display: grid;
+    grid-template-columns: 18px 1fr;
+    column-gap: 10px;
+    align-items: start;
+    padding: 2px 0 2px 18px;
+}
+
+.blockquote-tag-title {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+    padding-top: 4px;
+    font-size: 0;
+    line-height: 0;
+}
+
+.blockquote-tag-title svg {
+    margin-right: 0;
+}
+
+.blockquote-tag > *:not(.blockquote-tag-title) {
+    grid-column: 2;
+}
+
+.blockquote-tag > p,
+.blockquote-tag > ul,
+.blockquote-tag > ol,
+.blockquote-tag > pre {
+    margin-top: 0.4em;
+    margin-bottom: 0.4em;
+}
+
+/* Спрятанные ответы на тест. */
+details {
+    margin: 1.2em 0;
+    padding: 0.5em 1.2em;
+    border: 1px solid var(--table-border-color);
+    border-radius: 6px;
+    background-color: var(--quote-bg);
+}
+
+summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+details[open] summary {
+    margin-bottom: 0.8em;
+}
+
+/* Шапка урока: «Модуль … Урок N из M» и ссылка на следующий урок. */
+.content main > h1 + p:has(br) {
+    padding-bottom: 0.7em;
+    border-bottom: 1px solid var(--table-border-color);
+    font-size: 0.9em;
+}
