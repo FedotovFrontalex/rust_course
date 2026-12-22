@@ -11,8 +11,9 @@
     Без параметров сайт собирается в site\book — его открывает файл site\book\index.html.
     С -Serve запускается локальный сервер, с -Open браузер открывается сам.
 
-    С -Public собирается публичная версия: без служебных страниц (PROGRESS.md и AUTHORING.md).
-    Ссылки на них ведут в репозиторий курса — его адрес передаётся параметром -RepositoryUrl.
+    С -Public собирается публичная версия: без служебных страниц (PROGRESS.md и AUTHORING.md),
+    без счёта написанных уроков и без отсылок к папкам курса — где лежат задачи, тесты и решения.
+    Читатель публичного сайта работает с текстом уроков, файлы курса ему недоступны.
     Так собирает .github/workflows/pages.yml.
 
     В публичной версии скрипт добавляет на каждую страницу описание и канонический адрес
@@ -28,16 +29,18 @@
       - ссылки на ещё не написанные материалы превращает в текст «(готовится)»;
       - ссылки на папки и файлы практики превращает в обычный текст;
       - ссылку на README.md ведёт на страницу программы курса.
+
+    В публичной версии дополнительно убираются абзацы с отсылками к папкам курса (какие —
+    описано у $courseFolder). Абзац без первого предложения уходит целиком: без него остальное
+    повисает. Отдельные абзацы, где отсылка нужна для постановки задачи, переформулируются —
+    список $publicRewrite. Сами уроки при этом не меняются.
 #>
 param(
     [switch]$Serve,
     [switch]$Open,
     [int]$Port = 3000,
-    # Публичная версия сайта: без служебных страниц (PROGRESS.md и AUTHORING.md).
-    [switch]$Public,
-    # Адрес репозитория курса, например https://github.com/user/repo. В публичной версии
-    # ссылки на служебные страницы ведут на файл в репозитории.
-    [string]$RepositoryUrl = ''
+    # Публичная версия сайта: без служебных страниц и отсылок к папкам курса.
+    [switch]$Public
 )
 
 $ErrorActionPreference = 'Stop'
@@ -157,8 +160,6 @@ foreach ($dir in (Get-ChildItem $root -Directory | Where-Object { $_.Name -match
 # Материалы в корне папки курса. README.md на сайте называется program.md:
 # имя index.html mdBook отдаёт первой странице оглавления.
 $rootTexts = @{}
-$repoPathOf = @{}   # путь исходника в нижнем регистре → путь файла в репозитории курса
-$RepositoryUrl = $RepositoryUrl.TrimEnd('/')
 foreach ($item in @(
         @{ Source = 'README.md';    Name = 'program.md' }
         @{ Source = 'PROGRESS.md';  Name = 'PROGRESS.md' }
@@ -167,7 +168,6 @@ foreach ($item in @(
     if (-not (Test-Path $path)) { continue }
     if ($Public -and $item.Source -ne 'README.md') {
         # Служебные страницы входят только в локальную версию сайта.
-        $repoPathOf[$path.ToLower()] = $item.Source
         continue
     }
     $rootTexts[$item.Name] = [System.IO.File]::ReadAllText($path) -replace "`r`n", "`n"
@@ -195,64 +195,320 @@ function Get-Admonition($label) {
     return 'NOTE'
 }
 
+# Отсылки к устройству папок курса: где лежат задачи, тесты и решения, откуда их запускать.
+# В публичной версии абзацы с ними уходят: читатель работает с текстом урока, а не с файлами курса.
+# Имена подобраны точно: «Прогресс», `ProgressBar`, `README.md` проекта, `wasm32-…/` — обычный текст уроков.
+$coursePath = ('(?<![\w-])practice(?![\w-])|(?<![\w-])m\d\d-[a-z0-9-]+/|src/lesson_|(?<![\w])lesson_\d\d/|lesson_\d\d(_[a-z0-9_]+)?\.rs|' +
+               'src/solutions|solutions::|solutions/lesson|src/exam\b|tests/lesson_|(?<![\w/])project/|--features solutions|' +
+               'AUTHORING(\.md)?|PROGRESS\.md|папк\w*\s+(модуля|курса|практикума|`m\d\d|`project`|`practice`)')
+# Слова, которые в тексте курса означают то же самое: практикум, файл задач, заглушки `todo!()`.
+$courseWord = ('практикум|(?<!читает )файл\w*\s+(с\s+)?задач|основном крейте|замен\w*\s+`todo!\(\)`|`todo!\(\)` и комментарии|' +
+               'стоит `todo!\(\)`|уже написаны за вас|уже указан в объявлении|уже готово\.?$|уже разложены|лежат в одном (модуле|файле)|' +
+               'руководств\w* автора')
+$courseFolder = $coursePath + '|' + $courseWord
+
+# То же внутри раздела «## Практика»: заготовки и заглушки, из которых начинается решение в файлах курса.
+$courseStub = 'заготовк|заглушк'
+
+# Предложения, где файлы практики — предмет объяснения, а не отсылка «где лежит»: остаются.
+$keepCourseFolders = @(
+    'Без атрибута модуль'                      # урок 8.2: где Rust ищет модуль tests
+    'Модуль `lesson_02` лежит в файле'         # урок 8.2: пример устройства файлов
+    'Файл `lesson_02.rs` становится'
+    '- `src/lesson_01_tests.rs:6:5`'           # урок 1.7: как читать вывод cargo test
+    'Напишите вместо него обобщённую функцию'  # урок 14.6: формулировка задачи
+)
+
+# Абзацы, которые в публичной версии переформулируются, а не убираются: постановка задачи
+# опирается на файлы курса, и без абзаца читатель не поймёт, что делать.
+# Правила с Rx — регулярные выражения для всех страниц (данность задач переформулируется
+# как «дано заранее»); без Rx — точный текст одной страницы, он должен встречаться в ней
+# ровно один раз. Если текст урока изменился, сборка публичной версии предупреждает об этом
+# и применяет к абзацу общее правило.
+$publicRewrite = @(
+    @{ Rx = $true; From = '\s?\((?:дан[аоы]?|задан[аоы]?) в файле задач\)'; To = '' }
+    @{ Rx = $true; From = '\b(дан[аоы]?) в файле задач'; To = '$1 заранее' }
+    @{ Rx = $true; From = 'уже описан[аоы]? в файле задач'; To = 'уже описана заранее' }
+    @{ Rx = $true; From = 'константу из файла задач'; To = 'данную константу' }
+    @{ Rx = $true; From = ' (?:в|из) файла задач'; To = '' }
+    @{ Rx = $true; From = 'в файле `exam-answers\.md`'; To = 'на странице «Ответы к экзамену»' }
+    @{ Rx = $true; From = '(?m)^Открывайте этот файл после того'; To = 'Открывайте эту страницу после того' }
+    # «В файле есть …» в начале предложения — с новой строки или после жирного имени задачи.
+    @{ Rx = $true; From = '(?<![\w`»"„])В файле уже есть '; To = 'Даны заранее: ' }
+    @{ Rx = $true; From = '(?<![\w`»"„])В файле есть '; To = 'Дано заранее: ' }
+    @{ Rx = $true; From = '(?<![\w`»"„])В файле (?:уже )?объявлен(?<g>а|о|ы)? '; To = 'Дан${g} заранее: ' }
+    @{ Rx = $true; From = '(?:уже )?(?:объявлен|описан)(?<g>а|о|ы)? в файле'; To = 'дан${g} заранее' }
+    @{ Rx = $true; From = '(?<![\w`»"„])В заготовке '; To = '' }
+    @{ Rx = $true; From = '(?<![\w`»"„])В файле с задачами уже описаны '; To = 'Задачи опираются на ' }
+    @{ Rx = $true; From = '\(она\) уже в файле с реализацией'; To = '(с реализацией' }
+    # Стартовые уроки и команды с фильтром по имени файла курса.
+    @{ Rx = $true; From = '(?<![\w`»"„])В этом уроке нет файлов с автотестами: з'; To = 'З' }
+    @{ Rx = $true; From = ' (miri test|expand) lesson_\d\d'; To = ' $1' }
+    @{ Rx = $true; From = 'уже стоят в файле'; To = 'даны заранее' }
+
+    # Проект модуля 0: шесть сломанных программ читатель создаёт сам из кода этапов.
+    @{ Page = 'm00-start/project.md'; From = 'В папке `m00-start/practice` лежит проект с шестью небольшими программами. Каждая сломана по-своему, а в комментарии в начале файла сказано, что она должна вывести.'; To = 'Проект — шесть небольших программ. Каждая сломана по-своему; код и что должно получиться — на этапе этой программы ниже.' }
+    @{ Page = 'm00-start/project.md'; From = '1. Откройте папку `m00-start/practice` в терминале и в VS Code.'; To = '1. Создайте проект командой `cargo new fix` и откройте его в терминале и в VS Code.' }
+    @{ Page = 'm00-start/project.md'; From = '2. Программы лежат в папке `src/bin/`: от `fix_01.rs` до `fix_06.rs`.'; To = '2. Создайте в папке `src/bin/` шесть файлов — от `fix_01.rs` до `fix_06.rs` — и перенесите в каждый сломанный код с этапа этой программы.' }
+    @{ Page = 'm00-start/project.md'; From = '3. Прочитайте комментарий в начале файла — там сказано, что должно быть на экране.'; To = '3. Прочитайте на этапе этой программы, что она должна вывести.' }
+    @{ Page = 'm00-start/project.md'; From = 'выполните в папке `practice` три команды.'; To = 'выполните три команды.' }
+    @{ Page = 'm00-start/project.md'; From = 'когда её вывод совпадает с комментарием, а ошибок'; To = 'когда её вывод совпадает с ожидаемым, а ошибок' }
+    @{ Page = 'm00-start/project.md'; From = 'печатает то, что заявлено в её комментарии.'; To = 'печатает то, что заявлено на её этапе.' }
+    # Уроки, где задачи опираются на файлы курса.
+    @{ Page = 'm01-basics/01-variables.md'; From = 'Так выглядит задача. Запустите `cargo test lesson_01`: тесты к задаче будут красными. Впишите нужную строку вместо комментария — тесты станут зелёными.'; To = 'Так выглядит задача. Впишите нужную строку вместо `todo!()` и комментария — и проверьте результат тестом.' }
+    @{ Page = 'm01-basics/04-functions.md'; From = 'С этого урока вы сами пишете тело функции целиком: вместо `todo!()` нужно вписать код, который возвращает нужное значение.'; To = 'С этого урока вы сами пишете тело функции целиком: код, который возвращает нужное значение.' }
+    @{ Page = 'm12-asynchronous/09-reliability.md'; From = 'Тесты этого урока идут с остановленным временем: они мгновенны и не зависят от загрузки машины.'; To = 'Тесты к этим задачам идут с остановленным временем (`tokio::time::pause`): они мгновенны и не зависят от загрузки машины.' }
+    @{ Page = 'm14-macros/04-derive-builder.md'; From = 'Первая команда проверяет задачи 1–4, вторая — все пять, и её запускают, когда задача 5 решена.'; To = '' }
+    @{ Page = 'm14-macros/05-attribute-macros.md'; From = 'Первая команда проверяет задачи 1–4, вторая — все пять, и её запускают, когда задача 5 решена.'; To = '' }
+    @{ Page = 'm10-testing-quality/01-test-pyramid.md'; From = 'Тесты к ним уже написаны и устроены по правилам урока: классы эквивалентности и обе стороны каждой границы. Прочитайте их — это образец того, как проверяются условия.'; To = 'Тесты к ним напишите по правилам урока: классы эквивалентности и обе стороны каждой границы.' }
+    @{ Page = 'm10-testing-quality/02-integration-tests.md'; From = 'Структура уже объявлена, заполнить нужно методы:'; To = 'Структура дана заранее, заполнить нужно её методы:' }
+    @{ Page = 'm01-basics/08-code-style.md'; From = ' — так сделано в заготовках задач этого курса, чтобы `todo!()` не сыпал предупреждениями.'; To = '.' }
+    @{ Page = 'm01-basics/08-code-style.md'; From = 'Функции в файле уже работают, но написаны небрежно.'; To = 'Функции в задачах уже работают, но написаны небрежно.' }
+    @{ Page = 'm03-structs-enums/06-unit-tests.md'; From = 'В задачах 1–3 тесты уже написаны в файле `lesson_06_tests.rs`, а функции содержат ошибки: найдите ошибки, пока тесты не станут зелёными. В задачах 4–5 функции верны — тесты к ним должны написать вы, в файле `lesson_06_tasks.rs`.'; To = 'В задачах 1–3 даны тесты и функции с ошибками: найдите ошибки, пока тесты не станут зелёными. В задачах 4–5 функции верны — тесты к ним напишите вы сами.' }
+    @{ Page = 'm03-structs-enums/06-unit-tests.md'; From = 'В файле `lesson_06_tasks.rs` допишите тест:'; To = 'Допишите тест:' }
+    @{ Page = 'm05-generics-traits/03-standard-traits.md'; From = 'Сигнатура метода уже стоит в файле:'; To = 'Сигнатура метода дана заранее:' }
+    @{ Page = 'm05-generics-traits/06-custom-errors.md'; From = 'Блок `impl std::error::Error for MathError {}` уже стоит в файле: как только'; To = 'Добавьте блок `impl std::error::Error for MathError {}`: как только' }
+    @{ Page = 'm09-advanced-traits/exam-answers.md'; From = 'уже стоит в заготовке — без него'; To = 'обязательное — без него' }
+    @{ Page = 'm17-backend/01-axum.md'; From = 'их вызывают с экстракторами напрямую, что и делает практикум этого урока.'; To = 'их вызывают с экстракторами напрямую.' }
+    @{ Page = 'm10-testing-quality/03-isolation.md'; From = ' Прочитайте их: это образец ожиданий — условий на аргументы, числа вызовов и отказов.'; To = '' }
+    @{ Page = 'm10-testing-quality/04-property-testing.md'; From = ' Прочитайте их: каждое свойство сформулировано на языке задачи, без повторения реализации.'; To = '' }
+    @{ Page = 'm10-testing-quality/05-benchmarks.md'; From = 'В файле с задачами уже лежат медленные эталонные реализации. Написать нужно быстрые версии — они обязаны давать тот же результат, что эталоны, на любых входах. Тесты (`src/lesson_05_tests.rs`) сверяют каждую версию с её эталоном. Бенчмарки лежат в файле `benches/lesson_05.rs`: они измеряют эталон и вашу версию на одних и тех же данных.'; To = 'К каждой задаче дан медленный эталон — та же функция, написанная «в лоб». Написать нужно быстрые версии — они обязаны давать тот же результат, что эталоны, на любых входах. Скорость эталона и своей версии сравнивайте бенчмарками Criterion.' }
+    @{ Page = 'm11-concurrency/07-data-parallelism.md'; From = 'В заготовках нет строк `use`: начните с'; To = 'Начните с' }
+    @{ Page = 'm12-asynchronous/02-async-await.md'; From = 'Типаж `Future` подключён в файле строкой'; To = 'Подключите типаж `Future` строкой' }
+    @{ Page = 'm12-asynchronous/07-under-the-hood.md'; From = 'В файле есть структура `Countdown` с полями `left` и `spent` и заготовка `impl Future for Countdown`.'; To = 'Структура `Countdown` с полями `left` и `spent` дана заранее; блок `impl Future for Countdown` напишите сами.' }
+    @{ Page = 'm12-asynchronous/08-async-traits.md'; From = ': в заготовке этого импорта нет.'; To = '.' }
+    @{ Page = 'm13-unsafe-c/03-unsafe-fns-traits.md'; From = 'Заготовки для реализаций типажа и `Drop` уже стоят в файле. В каждой'; To = 'В каждой' }
+    @{ Page = 'm13-unsafe-c/03-unsafe-fns-traits.md'; From = 'Заполните заготовку `unsafe impl ByteView for Ratio`:'; To = 'Напишите `unsafe impl ByteView for Ratio`:' }
+    @{ Page = 'm13-unsafe-c/07-safe-wrappers.md'; From = 'В файле есть заготовка `impl Clone for Buffer`.'; To = 'Напишите `impl Clone for Buffer`.' }
+    @{ Page = 'm14-macros/03-proc-macros.md'; From = 'Замените заглушку в `answer`:'; To = 'Напишите макрос `answer`:' }
+    @{ Page = 'm14-macros/05-attribute-macros.md'; From = '; в заготовке уже собраны `inputs` и `output`.'; To = '.' }
+    @{ Page = 'm14-macros/05-attribute-macros.md'; From = 'список кортежей `(Ident, Token![=], LitInt)` уже разобран в заготовке.'; To = 'сначала разберите вход в список кортежей `(Ident, Token![=], LitInt)`.' }
+    @{ Page = 'm14-macros/05-attribute-macros.md'; From = 'в заготовке уже переименована исходная функция и собран возвращаемый тип `returns`. Осталось собрать'; To = 'сначала переименуйте исходную функцию и соберите возвращаемый тип `returns`, затем соберите' }
+    @{ Page = 'm14-macros/06-quality.md'; From = 'Блок помечен `rust,ignore`: это файл `tests/lesson_06_ui.rs` крейта-потребителя.'; To = 'Блок помечен `rust,ignore`: это тест крейта-потребителя, на странице он не запускается.' }
+    @{ Page = 'm14-macros/06-quality.md'; From = 'граница `T: Ord` уже стоит в заготовке; тело'; To = 'граница `T: Ord`; тело' }
+    @{ Page = 'm14-macros/06-quality.md'; From = 'Задачи этого урока разложены по трём местам — как и тесты макроса.'; To = '' }
+    @{ Page = 'm14-macros/06-quality.md'; From = 'Задача 5 — настройка проверки сообщений об ошибках.'; To = '' }
+    @{ Page = 'm14-macros/06-quality.md'; From = 'тесты `check_struct_*` в `derive/src/tests.rs` проходят.'; To = 'тесты `check_struct_*` проходят.' }
+    @{ Page = 'm14-macros/06-quality.md'; From = 'Напишите вместо него обобщённую функцию `clamp(value, low, high)` в файле `src/lesson_06.rs`.'; To = 'Напишите вместо него обобщённую функцию `clamp(value, low, high)`.' }
+    @{ Page = 'm14-macros/06-quality.md'; From = 'В основном крейте лежат четыре случая в папке `tests/ui/` и запускающий их тест `tests/lesson_06_ui.rs`. Настройте проверку: запустите `cargo test --test lesson_06_ui`, перенесите файлы из папки `wip` в `tests/ui/` и запустите снова. Затем добавьте свой случай — например, вызов `matrix!` без точки с запятой.'; To = 'Сообщения об ошибках макроса проверяются ui-тестами (крейт `trybuild`): в папке `tests/ui/` лежат файлы случаев, тест прогоняет компиляцию каждого и сверяет сообщения с эталонными файлами `.stderr`. Настройте такую проверку для макроса `matrix!`: четыре случая с ошибками и эталоны к ним. Затем добавьте свой случай — например, вызов `matrix!` без точки с запятой.' }
+    @{ Page = 'm14-macros/06-quality.md'; From = 'тест `lesson_06_error_messages` проходит; в каждом'; To = 'ui-тест проходит; в каждом' }
+    # Урок 14.3 объясняет устройство на рабочем пространстве макросов: оно остаётся, но без имени папки курса.
+    @{ Page = 'm14-macros/03-proc-macros.md'; From = 'Вот `Cargo.toml` крейта практикума:'; To = 'Вот `Cargo.toml` крейта процедурных макросов:' }
+    @{ Page = 'm14-macros/03-proc-macros.md'; From = 'В практикуме этот урок устроен так:'; To = 'Рабочее пространство урока устроено так:' }
+    @{ Page = 'm14-macros/03-proc-macros.md'; From = ('```text' + "`n" + 'm14-macros/practice/' + "`n"); To = ('```text' + "`n" + 'practice/' + "`n") }
+)
+
+function Apply-PublicRewrite($text, $page) {
+    # Сначала точные правила страницы (они написаны по исходному тексту урока), затем общие.
+    foreach ($rule in ($publicRewrite | Where-Object { -not $_.Rx })) {
+        if ($rule.Page -ne $page) { continue }
+        $count = ([regex]::Matches($text, [regex]::Escape($rule.From))).Count
+        if ($count -ne 1) {
+            Write-Host "Внимание: правило публичной версии для $page не применено — текст встречается $count раз: $($rule.From)"
+            continue
+        }
+        $text = $text.Replace($rule.From, $rule.To)
+    }
+    foreach ($rule in ($publicRewrite | Where-Object { $_.Rx })) {
+        $text = [regex]::Replace($text, $rule.From, $rule.To)
+    }
+    return $text
+}
+
+function Test-CourseFolder($sentence, $inPractice) {
+    if ($sentence -match $courseFolder) { return $true }
+    return ($inPractice -and $sentence -match $courseStub)
+}
+
+function Remove-CourseFolders($line, $inPractice) {
+    # Адреса ссылок не считаются: имена папок в них читатель не видит.
+    $plain = [regex]::Replace($line, '\]\([^)]*\)', ']')
+    # Заголовок по предложениям не режется: с путями к файлам курса он уходит целиком
+    # (опустевший раздел уберётся вместе с ним), а «Практикум» в заголовке — название урока.
+    if ($line -match '^\s*#{1,6} ') {
+        if ($plain -match $coursePath) { return '' }
+        return $line
+    }
+    if (-not (Test-CourseFolder $plain $inPractice)) { return $line }
+    if ($line -match '^\s*\|') { return '' }    # строка таблицы убирается целиком
+    # Цитата теряет только предложения с отсылкой, маркер «>» остаётся.
+    $prefix = ''
+    $body = $line
+    if ($line -match '^\s*>\s') {
+        $prefix = $line.Substring(0, $line.IndexOf('>') + 1) + ' '
+        $body = $line.Substring($prefix.Length)
+    }
+    $sentences = @([regex]::Split($body, '(?<=[.!?…])\s+(?=[А-ЯЁA-Z«"„(\[\d*`_])'))
+    $keep = @($sentences | ForEach-Object {
+        $sentence = [regex]::Replace($_, '\]\([^)]*\)', ']')
+        if (-not (Test-CourseFolder $sentence $inPractice)) { return $true }
+        foreach ($allowed in $keepCourseFolders) { if ($_.StartsWith($allowed)) { return $true } }
+        return $false
+    })
+    # Первое предложение задаёт тему абзаца: без него остальное повисает («Каждая сломана…»),
+    # поэтому такой абзац уходит целиком. Пункт списка без текста — тоже.
+    if (-not $keep[0]) { return '' }
+    $kept = @()
+    for ($i = 0; $i -lt $sentences.Length; $i++) { if ($keep[$i]) { $kept += $sentences[$i] } }
+    $result = ($kept -join ' ').Trim()
+    if ($result -match '^(\d+\.|[-*+])$') { return '' }
+    return $prefix + $result
+}
+
+function Remove-EmptySections($lines) {
+    # Заголовок, после которого в публичной версии не осталось текста (всё ушло с отсылками
+    # к папкам курса), убирается — вместе с ним может опустеть и раздел уровнем выше.
+    $changed = $true
+    while ($changed) {
+        $changed = $false
+        $fence = ''
+        for ($i = 0; $i -lt $lines.Count; $i++) {
+            $line = $lines[$i]
+            if ($fence -eq '' -and $line -match '^\s*(`{3,}|~{3,})') { $fence = $Matches[1]; continue }
+            if ($fence -ne '') {
+                if ($line -match ('^\s*' + [regex]::Escape($fence.Substring(0, 1)) + '{' + $fence.Length + ',}\s*$')) { $fence = '' }
+                continue
+            }
+            if ($line -notmatch '^(#{1,6}) ') { continue }
+            $level = $Matches[1].Length
+            $j = $i + 1
+            while ($j -lt $lines.Count -and $lines[$j].Trim() -eq '') { $j++ }
+            if ($j -ge $lines.Count) { $empty = $true }
+            elseif ($lines[$j] -match '^(#{1,6}) ') { $empty = $Matches[1].Length -le $level }
+            else { $empty = $false }
+            if ($empty) {
+                $lines.RemoveAt($i)
+                if ($i -lt $lines.Count -and $lines[$i].Trim() -eq '') { $lines.RemoveAt($i) }
+                $changed = $true
+                break
+            }
+        }
+    }
+    return ($lines -join "`n")
+}
+
 function Convert-Page($text, $pageDir) {
     # Внутри блоков кода (между ``` … ```) текст не меняется.
     $out = New-Object System.Collections.Generic.List[string]
     $fence = ''      # открывающий маркер текущего блока кода, например ```
+    $skipBlock = $false   # блок кода вводился убранным абзацем — весь пропускается
     $afterBlank = $true
+    $inQuiz = $false        # раздел «## Тест» — вопросы урока
+    $inAnswers = $false     # блок «Ответы на тест» в конце урока
+    $inPractice = $false    # раздел «## Практика» — там считают и заготовки задач
+    # Публичная версия: нумерованный список, потерявший пункты, перенумеровывается.
+    # Ключ — отступ списка, значение: список ещё продолжается / номер следующего пункта.
+    $listOpen = @{}
+    $listNext = @{}
     foreach ($line in ($text -split "`n")) {
-        if ($fence -eq '') {
-            if ($line -match '^(\s*)(`{3,}|~{3,})(.*)$') {
-                $indent = $Matches[1]
-                $fence = $Matches[2]
-                $info = $Matches[3].Trim()
-                # Запускаемые примеры на Rust можно править прямо на странице.
-                if ($info -match '^rust$|^rust,' -and $info -notmatch 'ignore|no_run|noplayground|editable') {
-                    $line = $indent + $fence + $info + ',editable'
-                }
-                $out.Add($line)
-                $afterBlank = $false
+        if ($fence -ne '') {
+            # Внутри блока кода текст не меняется; блок, введённый убранным абзацем, пропускается.
+            $closes = $line -match ('^\s*' + [regex]::Escape($fence.Substring(0, 1)) + '{' + $fence.Length + ',}\s*$')
+            if ($closes) { $fence = '' }
+            if ($skipBlock) {
+                if ($closes) { $skipBlock = $false; $afterBlank = $true }
                 continue
             }
-        }
-        elseif ($line -match ('^\s*' + [regex]::Escape($fence.Substring(0, 1)) + '{' + $fence.Length + ',}\s*$')) {
-            $fence = ''
             $out.Add($line)
             $afterBlank = $false
             continue
         }
-        if ($fence -eq '') {
-            # Выделение «> **Метка.** текст» → цветной блок: тип отдельной строкой над ним,
-            # а метка остаётся в тексте (mdBook понимает только «> [!ТИП]» без заголовка).
-            if ($afterBlank -and $line -match '^> \*\*([^*]+)\.\*\*') {
-                $out.Add('> [!' + (Get-Admonition $Matches[1]) + ']')
+        if ($skipBlock -and $line.Trim() -eq '') { continue }
+        if ($line -match '^(\s*)(`{3,}|~{3,})(.*)$') {
+            $indent = $Matches[1]
+            $fence = $Matches[2]
+            $info = $Matches[3].Trim()
+            # Запускаемые примеры на Rust можно править прямо на странице.
+            if ($info -match '^rust$|^rust,' -and $info -notmatch 'ignore|no_run|noplayground|editable') {
+                $line = $indent + $fence + $info + ',editable'
             }
-            # Ссылки: работающие остаются (или исправляются), остальные становятся текстом.
-            $line = [regex]::Replace($line, '\[(?<text>[^\]]+)\]\((?<path>[^)\s:#]+)(?<anchor>#[^)\s)]*)?\)', {
-                param($m)
-                $target = $m.Groups['path'].Value
-                if ($target -match '^[a-z][a-z0-9+.-]*:' -or $target.StartsWith('/')) { return $m.Value }
-                $full = [System.IO.Path]::GetFullPath((Join-Path $pageDir $target)).ToLower()
-                if (-not $sitePathOf.ContainsKey($full)) {
-                    $label = $m.Groups['text'].Value
-                    # Страница, которой нет в публичной версии, лежит в репозитории курса.
-                    if ($repoPathOf.ContainsKey($full) -and $RepositoryUrl -ne '') {
-                        return '[' + $label + '](' + $RepositoryUrl + '/blob/HEAD/' + $repoPathOf[$full] + ')'
+            if ($skipBlock) { continue }
+            $out.Add($line)
+            $afterBlank = $false
+            continue
+        }
+        $skipBlock = $false
+        # Выделение «> **Метка.** текст» → цветной блок: тип отдельной строкой над ним,
+        # а метка остаётся в тексте (mdBook понимает только «> [!ТИП]» без заголовка).
+        if ($afterBlank -and $line -match '^> \*\*([^*]+)\.\*\*') {
+            $out.Add('> [!' + (Get-Admonition $Matches[1]) + ']')
+        }
+        # Ссылки: работающие остаются (или исправляются), остальные становятся текстом.
+        $line = [regex]::Replace($line, '\[(?<text>[^\]]+)\]\((?<path>[^)\s:#]+)(?<anchor>#[^)\s)]*)?\)', {
+            param($m)
+            $target = $m.Groups['path'].Value
+            if ($target -match '^[a-z][a-z0-9+.-]*:' -or $target.StartsWith('/')) { return $m.Value }
+            $full = [System.IO.Path]::GetFullPath((Join-Path $pageDir $target)).ToLower()
+            if (-not $sitePathOf.ContainsKey($full)) {
+                $label = $m.Groups['text'].Value
+                # Ссылка на служебную страницу (она есть только в локальной версии) становится текстом.
+                if ($Public -and $target -match '(^|/)(PROGRESS|AUTHORING)\.md$') { return $label }
+                if ($target -match '\.md$') { return "*$label* (готовится)" }
+                return '`' + $label + '`'
+            }
+            $expected = $sitePathOf[$full]
+            if ($pageDir -ne $root) { $expected = '../' + $expected }
+            if ($target -eq $expected) { return $m.Value }
+            return '[' + $m.Groups['text'].Value + '](' + $expected + $m.Groups['anchor'].Value + ')'
+        })
+        # Публичная версия: следим за нумерованными списками, чтобы перенумеровать уцелевшие пункты.
+        # Отступ считается вместе с маркерами цитат: пункты цитаты не смешиваются с текстом вокруг.
+        $lead = ''
+        $rest = $line
+        $depth = 0
+        $number = 0
+        if ($Public) {
+            $lead = [regex]::Match($line, '^[ >]*').Value
+            $depth = ($lead -replace '>', '').Length
+            $rest = $line.Substring($lead.Length)
+            if ($rest -match '^(\d+)\.\s') { $number = [int]$Matches[1] }
+            if ($line.Trim() -ne '') {
+                # Непустая строка левее списка или того же отступа без номера завершает его.
+                foreach ($open in @($listOpen.Keys)) {
+                    if ($listOpen[$open] -and ($depth -lt $open -or ($depth -eq $open -and $number -eq 0))) {
+                        $listOpen[$open] = $false
                     }
-                    if ($target -match '\.md$') { return "*$label* (готовится)" }
-                    return '`' + $label + '`'
                 }
-                $expected = $sitePathOf[$full]
-                if ($pageDir -ne $root) { $expected = '../' + $expected }
-                if ($target -eq $expected) { return $m.Value }
-                return '[' + $m.Groups['text'].Value + '](' + $expected + $m.Groups['anchor'].Value + ')'
-            })
+            }
+            if ($number -gt 0 -and -not $listOpen[$depth]) {
+                $listOpen[$depth] = $true
+                $listNext[$depth] = $number
+            }
+        }
+        # Вопросы теста и ответы к ним не трогаем: там файл курса — лишь пример в формулировке.
+        if ($line -match '^## ') {
+            $inQuiz = $line -match '^## Тест\b'
+            $inPractice = $line -match '^## Практика\b'
+        }
+        if ($line -match '<summary>Ответы на тест</summary>') { $inAnswers = $true }
+        if ($line -match '</details>') { $inAnswers = $false }
+        if ($Public -and -not $inQuiz -and -not $inAnswers) {
+            $kept = Remove-CourseFolders $line $inPractice
+            # Цветной блок, из которого ушёл весь текст, тоже убирается.
+            if ($kept -eq '' -and $out.Count -gt 0 -and $out[$out.Count - 1] -match '^> \[!\w+\]$') {
+                $out.RemoveAt($out.Count - 1)
+            }
+            # Абзац с двоеточием в конце вводил блок кода — дерево папок практики или команду
+            # с решениями: без него блок ни о чём, и блок уходит вместе с абзацем.
+            if ($kept -eq '' -and $line.TrimEnd() -match '[:：]$') { $skipBlock = $true }
+            $line = $kept
+        }
+        if ($Public -and $number -gt 0) {
+            if ($line.Trim() -eq '') { $line = '' }    # пункт ушёл целиком — номер не расходуется
+            else {
+                if ($listNext[$depth] -ne $number) {
+                    $line = $lead + $listNext[$depth] + $rest.Substring($number.ToString().Length)
+                }
+                $listNext[$depth]++
+            }
         }
         $out.Add($line)
         $afterBlank = ($line -eq '')
     }
+    if ($Public) { return (Remove-EmptySections $out) }
     return ($out -join "`n")
 }
+
 
 # Страница модуля: план из README, где написанные материалы стали ссылками.
 function New-ModulePage($book) {
@@ -303,12 +559,13 @@ function New-ModulePage($book) {
     else {
         $out.Add('- **Экзамен:** вопросы и практические задачи *(готовится)*')
     }
-    if ($planned -gt 0) {
+    # Сколько уроков написано и где лежат их задачи, — служебные сведения: они для автора.
+    if ($planned -gt 0 -and -not $Public) {
         $out.Add('')
         if ($written -lt $planned) { $out.Add("Написано уроков: $written из $planned, остальные готовятся.") }
         else { $out.Add("Написано уроков: $written из $planned.") }
     }
-    if ($written -gt 0) {
+    if ($written -gt 0 -and -not $Public) {
         $out.Add('')
         $out.Add('Задачи к урокам лежат в папке `practice` этого модуля. Как с ними работать — описано в разделе «Практика» каждого урока.')
     }
@@ -322,12 +579,16 @@ foreach ($book in $books) {
     $targetDir = Join-Path $src $book.Dir
     New-Item -ItemType Directory -Force $targetDir | Out-Null
     foreach ($page in $book.Pages) {
-        Write-Text (Join-Path $targetDir $page.File.Name) (Convert-Page $page.Text $page.File.DirectoryName)
+        $pageText = $page.Text
+        if ($Public) { $pageText = Apply-PublicRewrite $pageText "$($book.Dir)/$($page.File.Name)" }
+        Write-Text (Join-Path $targetDir $page.File.Name) (Convert-Page $pageText $page.File.DirectoryName)
     }
     Write-Text (Join-Path $targetDir 'index.md') (New-ModulePage $book)
 }
 foreach ($name in @($rootTexts.Keys)) {
-    Write-Text (Join-Path $src $name) (Convert-Page $rootTexts[$name] $root)
+    $rootText = $rootTexts[$name]
+    if ($Public) { $rootText = Apply-PublicRewrite $rootText $name }
+    Write-Text (Join-Path $src $name) (Convert-Page $rootText $root)
 }
 
 # --- 6. Оглавление ------------------------------------------------------------

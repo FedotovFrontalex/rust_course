@@ -21,8 +21,7 @@ additional-css = ["custom.css"]
 additional-js = ["ru.js", "search-ru.js"]
 # Адрес сайта с собственным доменом: по нему страница «не найдено» (404) находит стили и ссылки.
 site-url = "https://rust-course.ru/"
-# Значок-ссылка на репозиторий курса в меню сайта.
-git-repository-url = "https://github.com/FedotovFrontalex/rust_course"
+# Значка-ссылки на репозиторий курса в меню нет: исходники курса сайт не раздаёт.
 
 # Оглавление свёрнуто до модулей; текущий модуль раскрывается сам.
 [output.html.fold]
