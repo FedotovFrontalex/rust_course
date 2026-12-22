@@ -15,6 +15,10 @@
     Ссылки на них ведут в репозиторий курса — его адрес передаётся параметром -RepositoryUrl.
     Так собирает .github/workflows/pages.yml.
 
+    В публичной версии скрипт добавляет на каждую страницу описание и канонический адрес
+    для поисковых роботов, собирает sitemap.xml и robots.txt и вставляет в каждую страницу
+    содержимое файлов site\head-extra.html и site\counter.html, если они есть.
+
     Файлы в site\src, кроме intro.md, при каждом запуске создаются заново — править их не нужно.
     Исходники сайта: site\book.toml, site\custom.css, site\src\intro.md.
 
@@ -413,6 +417,135 @@ try {
 finally {
     Pop-Location
     $ErrorActionPreference = 'Stop'
+}
+
+# --- 8. Поисковые роботы (только публичная версия) -----------------------------
+
+# Адрес сайта — из book.toml (ключ site-url). Без него шаг пропускается.
+$siteUrl = ''
+if ($Public -and -not $Serve -and $code -eq 0) {
+    $bookToml = Join-Path $site 'book.toml'
+    $m = [regex]::Match([System.IO.File]::ReadAllText($bookToml), '(?m)^site-url\s*=\s*"([^"]+)"')
+    if ($m.Success) { $siteUrl = $m.Groups[1].Value.TrimEnd('/') + '/' }
+}
+if ($siteUrl -ne '') {
+    # Описание страницы для поиска берётся из плана курса в README.md —
+    # текст после имени в строке вида «- **1.1. Название** — описание».
+    function Get-PlanText($text) {
+        # Ссылки и разметка убираются, длинный текст обрезается по слову.
+        $t = $text -replace '\[([^\]]+)\]\([^)]*\)', '$1'
+        $t = $t -replace '\*\*|`|__', ''
+        $t = ($t -replace '\s+', ' ').Trim()
+        if ($t.Length -gt 220) {
+            $cut = $t.Substring(0, 220)
+            $space = $cut.LastIndexOf(' ')
+            if ($space -gt 160) { $cut = $cut.Substring(0, $space) }
+            $t = $cut.TrimEnd(',', ';', ':', '.') + '…'
+        }
+        return $t
+    }
+
+    $planTextOf = @{}    # имя из плана («1.1. Название», «Проект») → текст после него
+    foreach ($number in $planOf.Keys) {
+        foreach ($line in $planOf[$number]) {
+            if ($line -match '^- \*\*(.+?)\*\*(.*)$') {
+                $name = $Matches[1].TrimEnd(':')    # «**Проект:**» → «Проект»
+                $rest = ($Matches[2] -replace '^\s*[—–\-:]+\s*', '').Trim()
+                if ($rest -ne '' -and -not $planTextOf.ContainsKey($name)) {
+                    $planTextOf[$name] = Get-PlanText $rest
+                }
+            }
+        }
+    }
+
+    $describeOf = @{}    # путь страницы на сайте → её описание
+    $programLine = [regex]::Match($rootTexts['program.md'], '(?m)^Программа курса: .+$')
+    $describeOf['program'] = 'Программа курса «Rust: с нуля до профессионала».'
+    if ($programLine.Success) { $describeOf['program'] = $programLine.Value.TrimEnd('.') + '.' }
+    $describeOf[''] = 'Как пользоваться сайтом курса «Rust: с нуля до профессионала»: оглавление, поиск, запуск примеров кода прямо на странице.'
+    foreach ($book in $books) {
+        $moduleTitle = $titleOf[$book.Number]
+        if (-not $moduleTitle) { $moduleTitle = "Модуль $($book.Number)" }
+        $describeOf["$($book.Dir)/index"] = "$(Get-PlanText $moduleTitle): план модуля, список уроков, проект и экзамен."
+        $projectText = $planTextOf['Проект']
+        if (-not $projectText) { $projectText = $planTextOf['Проект уровня'] }
+        foreach ($page in $book.Pages) {
+            switch ($page.Kind) {
+                'lesson'  { $text = $planTextOf[$page.Title] }
+                'project' { $text = ''; if ($projectText) { $text = "Проект: $projectText" } }
+                'exam'    { $text = "Экзамен по модулю «$moduleTitle»: вопросы и практические задачи." }
+                'answers' { $text = "Ответы к экзамену по модулю «$moduleTitle» с разбором практических задач." }
+                default   { $text = '' }
+            }
+            if ($text) { $describeOf["$($book.Dir)/$($page.File.BaseName)"] = $text }
+        }
+    }
+
+    # Свои теги для <head> каждой страницы (например, подтверждение владения сайтом)
+    # и счётчик посещений — файлы рядом с book.toml; заполняются вручную.
+    $bookOut = Join-Path $site 'book'
+    $headAdd = ''
+    if (Test-Path (Join-Path $site 'head-extra.html')) {
+        $headAdd = [System.IO.File]::ReadAllText((Join-Path $site 'head-extra.html')).TrimEnd() + "`n"
+    }
+    $bodyAdd = ''
+    if (Test-Path (Join-Path $site 'counter.html')) {
+        $bodyAdd = [System.IO.File]::ReadAllText((Join-Path $site 'counter.html')).TrimEnd() + "`n"
+    }
+    $noindexPages = 'toc.html', '404.html'
+    $listed = New-Object System.Collections.Generic.List[string]    # адреса страниц для sitemap.xml
+    foreach ($file in (Get-ChildItem $bookOut -Recurse -File -Filter '*.html')) {
+        $rel = $file.FullName.Substring($bookOut.Length).TrimStart('\', '/').Replace('\', '/')
+        if ($rel -eq 'print.html') { continue }
+        $html = [System.IO.File]::ReadAllText($file.FullName)
+        # Без «.html» — так выглядит адрес страницы: m01-basics/01-variables; для главной — пусто.
+        # Главная (index.html) — копия первой страницы оглавления (intro.html): адрес у них один.
+        $key = $rel.Substring(0, $rel.Length - 5)
+        if ($rel -eq 'index.html' -or $rel -eq 'intro.html') { $key = '' }
+        $add = $headAdd
+        if ($noindexPages -contains $rel) {
+            $add += "<meta name=`"robots`" content=`"noindex, follow`">`n"
+        }
+        else {
+            $url = $siteUrl + $key
+            if ($describeOf.ContainsKey($key)) {
+                # У mdBook описание одно на все страницы — заменяем описанием страницы.
+                $desc = [System.Net.WebUtility]::HtmlEncode($describeOf[$key])
+                $marker = '<meta name="description" content="'
+                $i = $html.IndexOf($marker, [System.StringComparison]::Ordinal)
+                if ($i -ge 0) {
+                    $j = $html.IndexOf('"', $i + $marker.Length, [System.StringComparison]::Ordinal)
+                    $html = $html.Substring(0, $i + $marker.Length) + $desc + $html.Substring($j)
+                }
+                $add += "<meta property=`"og:description`" content=`"$desc`">`n"
+            }
+            $title = [regex]::Match($html, '<title>([^<]*)</title>').Groups[1].Value
+            $add += "<link rel=`"canonical`" href=`"$url`">`n<meta property=`"og:type`" content=`"website`">`n"
+            $add += "<meta property=`"og:url`" content=`"$url`">`n<meta property=`"og:title`" content=`"$title`">`n"
+            if (-not $listed.Contains($url)) { $listed.Add($url) }
+            if ($bodyAdd -ne '') { $html = $html.Replace('</body>', $bodyAdd + '</body>') }
+        }
+        $html = $html.Replace('</head>', $add + '</head>')
+        Write-Text $file.FullName $html
+    }
+
+    $xml = New-Object System.Text.StringBuilder
+    [void]$xml.Append("<?xml version=`"1.0`" encoding=`"UTF-8`"?>`n<urlset xmlns=`"http://www.sitemaps.org/schemas/sitemap/0.9`">`n")
+    foreach ($url in ($listed | Sort-Object)) {
+        [void]$xml.Append("  <url><loc>$([System.Net.WebUtility]::HtmlEncode($url))</loc></url>`n")
+    }
+    [void]$xml.Append("</urlset>`n")
+    Write-Text (Join-Path $bookOut 'sitemap.xml') $xml.ToString()
+    # Версия для печати повторяет все страницы — поисковикам её читать незачем.
+    Write-Text (Join-Path $bookOut 'robots.txt') ((@(
+            '# Курс «Rust: с нуля до профессионала»'
+            'User-agent: *'
+            'Allow: /'
+            'Disallow: /print.html'
+            ''
+            "Sitemap: ${siteUrl}sitemap.xml"
+        ) -join "`n") + "`n")
+    Write-Host "Для поисковых роботов: описания, канонические адреса, $($listed.Count) страниц в sitemap.xml."
 }
 if ($code -ne 0 -and -not [Console]::IsInputRedirected) {
     Write-Host ''
