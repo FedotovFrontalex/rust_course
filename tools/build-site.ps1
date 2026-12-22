@@ -494,9 +494,18 @@ if ($siteUrl -ne '') {
     }
     $noindexPages = 'toc.html', '404.html'
     $listed = New-Object System.Collections.Generic.List[string]    # адреса страниц для sitemap.xml
+    # mdBook переносит в сайт только материалы из site\src, а файлы рядом с book.toml
+    # в сайт не попадают. Счётчик и свои теги для <head> уже вставлены в страницы;
+    # остальные (подтверждение владения сайтом: yandex_…html) скрипт копирует
+    # в корень сайта как есть и в карту сайта не вносит.
+    foreach ($extra in (Get-ChildItem $site -File -Filter '*.html')) {
+        if ($extra.Name -ne 'counter.html' -and $extra.Name -ne 'head-extra.html') {
+            Copy-Item $extra.FullName (Join-Path $bookOut $extra.Name) -Force
+        }
+    }
     foreach ($file in (Get-ChildItem $bookOut -Recurse -File -Filter '*.html')) {
         $rel = $file.FullName.Substring($bookOut.Length).TrimStart('\', '/').Replace('\', '/')
-        if ($rel -eq 'print.html') { continue }
+        if ($rel -eq 'print.html' -or (Test-Path (Join-Path $site $rel))) { continue }
         $html = [System.IO.File]::ReadAllText($file.FullName)
         # Без «.html» — так выглядит адрес страницы: m01-basics/01-variables; для главной — пусто.
         # Главная (index.html) — копия первой страницы оглавления (intro.html): адрес у них один.
