@@ -861,7 +861,7 @@ function Add-Practice($text, $page, $book) {
         Add-CodeBlock $starter $stubCode
     }
     # Нет ни кнопки, ни архива модуля — тесты показывают свёрнутым блоком: читатель унесёт их в свой крейт.
-    if (-not $checkable -and $Public -and -not (Test-Path (Join-Path $src "downloads\$($book.Dir)-practice.zip")) -and (Test-Path $paths[1])) {
+    if (-not $checkable -and -not (Test-Path (Join-Path $src "downloads\$($book.Dir)-practice.zip")) -and (Test-Path $paths[1])) {
         $starter.Add('')
         $starter.Add('<details class="rc-lesson-tests">')
         $starter.Add('<summary>Тесты к задачам</summary>')
@@ -880,8 +880,10 @@ function Add-Practice($text, $page, $book) {
         Add-CodeBlock $starter $extraStub
     }
 
+    # Ссылка на архив, пояснение вместо неё и свёрнутые тесты — в обеих версиях сайта:
+    # локальная сборка показывает то же, что увидит читатель (архивы собираются всегда).
     $callout = New-Object System.Collections.Generic.List[string]
-    if ($Public -and (Test-Path (Join-Path $src "downloads\$($book.Dir)-practice.zip"))) {
+    if (Test-Path (Join-Path $src "downloads\$($book.Dir)-practice.zip")) {
         $link = '[архив задач модуля](../downloads/' + $book.Dir + '-practice.zip)'
         if (Test-Path (Join-Path $src 'downloads\rust-course-practice.zip')) { $link += ' или [всего курса](../downloads/rust-course-practice.zip)' }
         $callout.Add('')
@@ -892,7 +894,7 @@ function Add-Practice($text, $page, $book) {
             'команда `cargo test {2}` проверит эти задачи.' + (Get-KitCaveat $book.Dir)) -f $link, (Get-KitWhere $book.Dir $page.Kind), $name
         $callout.Add($tip)
     }
-    elseif ($Public) {
+    else {
         $callout.AddRange([string[]](New-NoKitNote $book.Dir))
     }
 
@@ -1167,14 +1169,14 @@ function New-ModulePage($book) {
         $out.Add('')
         $out.Add('Задачи к урокам лежат в папке `practice` этого модуля. Как с ними работать — описано в разделе «Практика» каждого урока.')
     }
-    # Публичная версия: где взять задачи модуля для работы на своём компьютере.
-    if ($Public -and $written -gt 0 -and (Test-Path (Join-Path $src "downloads\$($book.Dir)-practice.zip"))) {
+    # Где взять задачи модуля для работы на своём компьютере, — в обеих версиях сайта.
+    if ($written -gt 0 -and (Test-Path (Join-Path $src "downloads\$($book.Dir)-practice.zip"))) {
         $out.Add('')
         $out.Add('> [!TIP]')
         $kitLine = "> **Задачи модуля — в архиве.** Скачайте [архив задач модуля](../downloads/$($book.Dir)-practice.zip) или [архив всего курса](../downloads/rust-course-practice.zip), распакуйте и откройте $(Get-KitWhere $book.Dir): команды ``cargo test …`` из уроков проверяют задачи в ней.$(Get-KitCaveat $book.Dir)"
         $out.Add($kitLine)
     }
-    elseif ($Public -and $written -gt 0) {
+    elseif ($written -gt 0) {
         $out.AddRange([string[]](New-NoKitNote $book.Dir))
     }
     if ($stuck) { $out.Add(''); $out.Add($stuck) }
