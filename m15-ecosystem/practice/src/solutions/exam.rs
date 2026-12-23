@@ -52,7 +52,7 @@ pub fn parse_span(text: &str) -> Result<Duration, String> {
 }
 
 /// Аргументы программы с параметром `--timeout СРОК` (задача 2).
-#[derive(Parser)]
+#[derive(Debug, Parser)]
 #[command(name = "timer")]
 pub struct Cli {
     /// Сколько ждать: число и единица `s`, `m` или `h`.

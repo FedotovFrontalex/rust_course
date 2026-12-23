@@ -123,7 +123,7 @@ pub fn derive_builder(input: TokenStream) -> TokenStream {
 pub fn matrix(input: TokenStream) -> TokenStream {
     let _ = input;
     // TODO: замените заглушку
-    "::std::vec::Vec::new()".parse().unwrap()
+    "::std::vec::Vec::<::std::vec::Vec<i32>>::new()".parse().unwrap()
 }
 
 /// Задача 2 урока 14.5. Добавляет функции псевдоним: `#[alias(add)]`.
@@ -144,12 +144,26 @@ pub fn alias(attr: TokenStream, item: TokenStream) -> TokenStream {
     .into()
 }
 
+/// Элемент `constants!`: имя и значение через `=`.
+struct NameValue {
+    name: Ident,
+    value: LitInt,
+}
+
+impl syn::parse::Parse for NameValue {
+    fn parse(input: syn::parse::ParseStream<'_>) -> syn::Result<Self> {
+        let name: Ident = input.parse()?;
+        input.parse::<Token![=]>()?;
+        let value: LitInt = input.parse()?;
+        Ok(Self { name, value })
+    }
+}
+
 /// Задача 3 урока 14.5. Создаёт константы: `constants!(MAX = 300, MIN = 10);`.
 pub fn constants(input: TokenStream) -> TokenStream {
-    let definitions = syn::parse_macro_input!(
-        input with Punctuated::<(Ident, Token![=], LitInt), Comma>::parse_terminated
-    );
-    let names = definitions.iter().map(|(name, _, _)| name);
+    let parser = Punctuated::<NameValue, Comma>::parse_terminated;
+    let definitions = syn::parse_macro_input!(input with parser);
+    let names = definitions.iter().map(|definition| &definition.name);
 
     // TODO: замените заглушку: подставьте значения из аргументов
     quote! {
@@ -244,5 +258,5 @@ pub fn derive_is_default(input: TokenStream) -> TokenStream {
 pub fn plural(input: TokenStream) -> TokenStream {
     let _ = input;
     // TODO: замените заглушку
-    "::core::unreachable!()".parse().unwrap()
+    "\"\"".parse().unwrap()
 }

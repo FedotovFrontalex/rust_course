@@ -66,16 +66,19 @@ async fn timeout_layer_passes_fast_requests() {
 
 #[tokio::test]
 async fn limit_layer_rejects_big_bodies() {
-    let app = Router::new()
-        .route("/", get(|| async { "ответ" }))
-        .route("/", axum::routing::post(|| async { "принято" }));
+    // Предел замечает тот, кто читает тело: экстрактор String читает его целиком.
+    async fn echo(body: String) -> String {
+        body
+    }
+    let app = Router::new().route("/", get(echo));
     let app = with_limit(app);
 
     let big = vec![0u8; 100];
     let (status, _) = get_response(app.clone(), "/", Body::from(big)).await;
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
-    let (status, _) = get_response(app, "/", Body::empty()).await;
+    let (status, text) = get_response(app, "/", Body::from("малое тело")).await;
     assert_eq!(status, StatusCode::OK);
+    assert_eq!(text, "малое тело");
 }
 
 #[tokio::test]

@@ -48,12 +48,12 @@ impl MockTasks {
 }
 
 impl TaskStore for MockTasks {
-    fn add(&self, title: String) -> Result<i64, String> {
+    fn add(&self, _title: String) -> Result<i64, String> {
         // TODO: решите задачу 1
         todo!("решите задачу 1")
     }
 
-    fn get(&self, id: i64) -> Result<Option<String>, String> {
+    fn get(&self, _id: i64) -> Result<Option<String>, String> {
         // TODO: решите задачу 1
         todo!("решите задачу 1")
     }
@@ -73,7 +73,7 @@ pub struct MockMailer {
 }
 
 impl Mailer for MockMailer {
-    fn send(&self, to: &str, text: &str) {
+    fn send(&self, _to: &str, _text: &str) {
         // TODO: решите задачу 5
         todo!("решите задачу 5")
     }

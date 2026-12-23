@@ -30,7 +30,7 @@ async fn foreign_key_is_rejected() {
     let (encoding, _) = keys();
     let token = issue("anna", "admin", &encoding).expect("токен подписан");
 
-    let other = EncodingKey::from_secret(b"совсем другой секрет".as_slice()).expect("ключ собран");
+    let other = DecodingKey::from_secret("совсем другой секрет".as_bytes()).expect("ключ собран");
     assert!(read(&token, &other).is_err());
 }
 

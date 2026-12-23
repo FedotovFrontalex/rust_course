@@ -283,7 +283,7 @@ tracing::subscriber::with_default(subscriber, || total(&order, &prices));
 
 Блок помечен `ignore`: это фрагмент теста — переменные `order` и `prices` подготовлены выше.
 
-Метод `with_writer` принимает всё, что умеет создавать писателя; для `Mutex` с писателем внутри и для `Arc` над ним это уже реализовано. После замыкания в `sink` лежат строки журнала — их читают и проверяют утверждениями. Цветовые коды отключают явно (`with_ansi(false)`), иначе в текст попадут escape-последовательности терминала.
+Метод `with_writer` принимает всё, что умеет создавать писателя; для `Mutex` с писателем внутри это уже реализовано. `Arc` над таким мьютексом писателем не станет: у `Arc` нельзя занять мьютекс изменяемой ссылкой, поэтому для общего буфера пишут небольшую обёртку с реализацией `MakeWriter` — так сделано в примере 4. После замыкания в `sink` лежат строки журнала — их читают и проверяют утверждениями. Цветовые коды отключают явно (`with_ansi(false)`), иначе в текст попадут escape-последовательности терминала.
 
 Если журнал в тесте нужен только глазами — через `cargo test -- --nocapture`, — ставят `with_test_writer()`: такой подписчик уважает перехват вывода тестовой оболочки.
 
@@ -478,14 +478,36 @@ $ cargo run
 Ту же функцию проверяют утверждением по журналу: подписчик пишет в вектор в памяти, а не на экран. Это фрагмент тестового модуля крейта из примера 3.
 
 ```rust,ignore
+use std::io::{self, Write};
 use std::sync::{Arc, Mutex};
+
+/// Пишет в общий буфер под мьютексом.
+struct SharedSink(Arc<Mutex<Vec<u8>>>);
+
+impl Write for SharedSink {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.0.lock().unwrap().write(buf)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for SharedSink {
+    type Writer = Self;
+
+    fn make_writer(&'a self) -> Self::Writer {
+        SharedSink(Arc::clone(&self.0))
+    }
+}
 
 #[test]
 fn total_reports_the_sum() {
     let sink = Arc::new(Mutex::new(Vec::new()));
     let subscriber = tracing_subscriber::fmt()
         .with_ansi(false)
-        .with_writer(sink.clone())
+        .with_writer(SharedSink(sink.clone()))
         .with_max_level(tracing::Level::INFO)
         .finish();
 
@@ -513,7 +535,8 @@ fn total_reports_the_sum() {
 Разберите по строкам:
 
 - `Arc::new(Mutex::new(Vec::new()))` — общий буфер: подписчик пишет в него со своей стороны, тест читает со своей;
-- `with_writer(sink.clone())` — ещё одна ссылка на буфер становится писателем подписчика;
+- `SharedSink` — обёртка над буфером: `Arc<Mutex<..>>` сам писателем не является, поэтому обёртка реализует `Write` и `MakeWriter`;
+- `with_writer(SharedSink(sink.clone()))` — ещё одна ссылка на буфер в обёртке становится писателем подписчика;
 - `with_ansi(false)` — без цветовых кодов, иначе поиск подстроки в тесте сломался бы;
 - `with_max_level(tracing::Level::INFO)` — порог без чтения `RUST_LOG`: окружение теста не влияет на результат;
 - `finish()` — готовый подписчик; его не устанавливают глобально, а передают в `with_default`;
@@ -552,11 +575,11 @@ fn total_reports_the_sum() {
 
 ### Задача 4. Подписчик для тестов
 
-Напишите `subscriber(sink: Arc<Mutex<Vec<u8>>>, directives: &str) -> impl Subscriber + Send + Sync + 'static`: подписчик без цвета и без метки времени, который пишет в `sink` записи, разрешённые директивами `directives`.
+Напишите `subscriber(sink: Arc<Mutex<Vec<u8>>>, directives: &str) -> impl Subscriber + Send + Sync + 'static`: подписчик без цвета, метки времени и цели (имени модуля), который пишет в `sink` записи, разрешённые директивами `directives`.
 
-**Ожидаемый результат:** подписчик с директивой `"info"` записывает событие `info!` и не записывает `debug!`; в записанных строках нет ни цветовых кодов, ни метки времени в начале.
+**Ожидаемый результат:** подписчик с директивой `"info"` записывает событие `info!` и не записывает `debug!`; в записанных строках нет ни цветовых кодов, ни метки времени в начале, ни имени модуля перед сообщением.
 
-**Подсказка:** это пример 4, где `with_max_level` заменён на `with_env_filter(EnvFilter::new(directives))`, плюс `without_time()`.
+**Подсказка:** это пример 4, где `with_max_level` заменён на `with_env_filter(EnvFilter::new(directives))`, плюс `without_time()`. Сам `Arc<Mutex<Vec<u8>>>` писателем не является: в файле задач дана обёртка `SharedSink` с реализацией `MakeWriter` — `with_writer(SharedSink(sink))`.
 
 ### Задача 5 со звёздочкой. Писатель, который прячет секрет
 

@@ -15,7 +15,8 @@ fn capture(directives: &str) -> (Arc<Mutex<Vec<u8>>>, impl Subscriber + Send + S
     let subscriber = tracing_subscriber::fmt()
         .with_ansi(false)
         .without_time()
-        .with_writer(sink.clone())
+        .with_target(false)
+        .with_writer(SharedSink(sink.clone()))
         .with_env_filter(EnvFilter::new(directives))
         .finish();
     (sink, subscriber)
@@ -141,7 +142,7 @@ fn redactor_hides_the_secret() {
     let mut sink = Vec::new();
     let mut writer = Redactor::new(&mut sink, "пароль");
 
-    writer.write_all(b"вход: пароль принят").expect("пишется");
+    writer.write_all("вход: пароль принят".as_bytes()).expect("пишется");
     writer.flush().expect("сбрасывается");
 
     assert_eq!(sink, "вход: *** принят".as_bytes());
@@ -152,8 +153,8 @@ fn redactor_hides_a_secret_split_across_writes() {
     let mut sink = Vec::new();
     let mut writer = Redactor::new(&mut sink, "пароль");
 
-    writer.write_all(b"вход: пар").expect("пишется");
-    writer.write_all(b"оль принят").expect("пишется");
+    writer.write_all("вход: пар".as_bytes()).expect("пишется");
+    writer.write_all("оль принят".as_bytes()).expect("пишется");
     writer.flush().expect("сбрасывается");
 
     assert_eq!(sink, "вход: *** принят".as_bytes());
@@ -174,7 +175,7 @@ fn redactor_releases_the_tail_on_flush() {
     let mut sink = Vec::new();
     let mut writer = Redactor::new(&mut sink, "секрет");
 
-    writer.write_all(b"это секре").expect("пишется");
+    writer.write_all("это секре".as_bytes()).expect("пишется");
     writer.flush().expect("сбрасывается");
 
     assert_eq!(sink, "это секре".as_bytes());
@@ -185,7 +186,7 @@ fn redactor_ignores_an_empty_secret() {
     let mut sink = Vec::new();
     let mut writer = Redactor::new(&mut sink, "");
 
-    writer.write_all(b"пароль").expect("пишется");
+    writer.write_all("пароль".as_bytes()).expect("пишется");
 
     assert_eq!(sink, "пароль".as_bytes());
 }

@@ -9,7 +9,7 @@ use std::sync::Mutex;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::get;
 use serde::{Deserialize, Serialize};
 
 /// Задача из списка.
@@ -98,7 +98,7 @@ pub async fn add_header(request: axum::extract::Request, next: axum::middleware:
     let mut response = next.run(request).await;
     response
         .headers_mut()
-        .insert("x-served-by", "экзамен".parse().expect("ASCII"));
+        .insert("x-served-by", "notes".parse().expect("ASCII"));
     response
 }
 

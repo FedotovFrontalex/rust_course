@@ -9,18 +9,18 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::Request;
+use axum::http::StatusCode;
 use axum::middleware::{self, Next};
 use axum::response::Response;
 use axum::routing::get;
 use axum::Router;
-use tower::ServiceBuilder;
 use tower_http::limit::RequestBodyLimitLayer;
 use tower_http::timeout::TimeoutLayer;
 
 /// Задача 1. Маршрутизатор с медленным обработчиком.
 pub fn slow_router() -> Router {
     async fn slow() -> &'static str {
-        tokio::time::sleep(Duration::from_secs(30)).await;
+        tokio::time::sleep(Duration::from_secs(5)).await;
         "дошёл"
     }
     Router::new().route("/slow", get(slow))
@@ -36,9 +36,10 @@ pub fn fast_router() -> Router {
 
 /// Задача 2. Надевает слой таймаута на сто миллисекунд.
 pub fn with_timeout(app: Router) -> Router {
-    ServiceBuilder::new()
-        .layer(TimeoutLayer::new(Duration::from_millis(100)))
-        .service(app)
+    app.layer(TimeoutLayer::with_status_code(
+        StatusCode::REQUEST_TIMEOUT,
+        Duration::from_millis(100),
+    ))
 }
 
 /// Задача 3. Надевает слой предела тела на 64 байта.

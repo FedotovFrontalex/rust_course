@@ -1,6 +1,6 @@
 //! Тесты к задачам урока 17.1.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 use axum::body::Body;

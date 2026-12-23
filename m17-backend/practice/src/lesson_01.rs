@@ -28,28 +28,28 @@ pub struct Echo {
 
 /// Задача 1. Приветствие по имени.
 #[allow(unused_variables)]
-pub fn greet(Path(name): Path<String>) -> String {
+pub async fn greet(Path(name): Path<String>) -> String {
     // TODO: решите задачу 1
     todo!("решите задачу 1")
 }
 
 /// Задача 2. Число посещений с нарастающим счётчиком.
 #[allow(unused_variables)]
-pub fn visits(State(state): State<Arc<Counter>>) -> String {
+pub async fn visits(State(state): State<Arc<Counter>>) -> String {
     // TODO: решите задачу 2
     todo!("решите задачу 2")
 }
 
 /// Задача 3. Эхо: то же значение в ответе.
 #[allow(unused_variables)]
-pub fn echo(Json(payload): Json<Echo>) -> Json<Echo> {
+pub async fn echo(Json(payload): Json<Echo>) -> Json<Echo> {
     // TODO: решите задачу 3
     todo!("решите задачу 3")
 }
 
 /// Задача 5 со звёздочкой. Частное или отказ с кодом 400.
 #[allow(unused_variables)]
-pub fn divide(
+pub async fn divide(
     Path(numbers): Path<(u32, u32)>,
 ) -> Result<String, (axum::http::StatusCode, String)> {
     // TODO: решите задачу 5

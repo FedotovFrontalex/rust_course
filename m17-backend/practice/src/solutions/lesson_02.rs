@@ -107,7 +107,7 @@ impl<S: NoteStore> NoteService<S> {
 
     /// Читает заметку; нет такой — ошибка.
     pub fn get(&self, id: u32) -> Result<String, NoteError> {
-        match self.store.get(id)? {
+        match self.store.get(id).map_err(NoteError::Storage)? {
             Some(text) => Ok(text),
             None => Err(NoteError::NotFound(id)),
         }
@@ -127,11 +127,11 @@ pub async fn show(
 pub struct BrokenStore;
 
 impl NoteStore for BrokenStore {
-    fn add(&self, text: String) -> Result<u32, StorageError> {
+    fn add(&self, _text: String) -> Result<u32, StorageError> {
         Err(StorageError::Down)
     }
 
-    fn get(&self, id: u32) -> Result<Option<String>, StorageError> {
+    fn get(&self, _id: u32) -> Result<Option<String>, StorageError> {
         Err(StorageError::Down)
     }
 }

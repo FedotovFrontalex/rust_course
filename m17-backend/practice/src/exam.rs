@@ -63,12 +63,12 @@ impl NoteStore for MemoryNotes {
         todo!("решите задачу 2")
     }
 
-    fn create(&self, text: String) -> Result<Note, NoteError> {
+    fn create(&self, _text: String) -> Result<Note, NoteError> {
         // TODO: решите задачу 2
         todo!("решите задачу 2")
     }
 
-    fn delete(&self, id: u32) -> Result<(), NoteError> {
+    fn delete(&self, _id: u32) -> Result<(), NoteError> {
         // TODO: решите задачу 2
         todo!("решите задачу 2")
     }

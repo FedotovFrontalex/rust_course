@@ -8,7 +8,7 @@ use std::sync::Mutex;
 
 use argon2::{
     Argon2,
-    password_hash::{PasswordHash, PasswordHasher, PasswordVerifier},
+    password_hash::{PasswordHasher, PasswordVerifier, phc::PasswordHash},
 };
 use axum::http::StatusCode;
 use jsonwebtoken::DecodingKey;

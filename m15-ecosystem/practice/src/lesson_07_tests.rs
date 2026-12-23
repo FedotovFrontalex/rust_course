@@ -50,7 +50,8 @@ fn frame_writes_the_length_in_four_bytes_big_endian() {
 
 #[test]
 fn payload_returns_the_bytes_after_the_header() {
-    let data = payload(&frame(b"abc")).expect("рамка корректна");
+    let framed = frame(b"abc");
+    let data = payload(&framed).expect("рамка корректна");
     assert_eq!(data, b"abc".as_slice());
     assert!(payload(&frame(b"")).expect("рамка корректна").is_empty());
 }

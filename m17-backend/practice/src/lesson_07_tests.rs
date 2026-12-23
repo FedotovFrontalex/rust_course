@@ -1,6 +1,6 @@
 //! Тесты к задачам урока 17.7: конечные точки через `oneshot`.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -15,7 +15,7 @@ use super::*;
 
 #[tokio::test]
 async fn health_always_answers_ok() {
-    assert_eq!(health(), StatusCode::OK);
+    assert_eq!(health().await, StatusCode::OK);
 }
 
 #[tokio::test]

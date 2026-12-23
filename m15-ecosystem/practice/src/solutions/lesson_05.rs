@@ -60,7 +60,7 @@ pub fn backoff(attempt: u32, jitter: Duration) -> Duration {
 pub fn retry_plan(outcomes: &[Result<StatusCode, ()>], method: &Method) -> Vec<Duration> {
     let mut plan = Vec::new();
     for outcome in outcomes {
-        let status = outcome.ok().copied();
+        let status = outcome.ok();
         if plan.len() == 3 || !should_retry(method, status) {
             break;
         }

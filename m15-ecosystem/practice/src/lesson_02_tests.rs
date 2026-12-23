@@ -111,7 +111,7 @@ fn upper_lines_finishes_a_line_without_a_newline() {
 
     upper_lines(&mut input, &mut output).expect("потоки работают");
 
-    assert_eq!(output, b"ХВОСТ\n");
+    assert_eq!(output, "ХВОСТ\n".as_bytes());
 }
 
 #[test]

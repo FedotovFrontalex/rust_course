@@ -69,7 +69,13 @@ async fn search_ignores_case_and_uses_parameters() {
     add_task(&pool, "написать тесты").await.expect("вставка");
 
     let found = search(&pool, "SQL").await.expect("запрос прошёл");
-    assert_eq!(found, [String::from("выучить sqlx")]);
+    assert_eq!(
+        found,
+        [
+            String::from("выучить sqlx"),
+            String::from("перейти на PostgreSQL")
+        ]
+    );
     let found = search(&pool, "пере").await.expect("запрос прошёл");
     assert_eq!(found, [String::from("перейти на PostgreSQL")]);
     let found = search(&pool, "нет такого").await.expect("запрос прошёл");

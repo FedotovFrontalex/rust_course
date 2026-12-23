@@ -5,6 +5,9 @@
 //! Транзакции, журнал запросов и один запрос вместо N+1 — база в памяти.
 //! Задача 5 — со звёздочкой.
 
+use std::future::Future;
+use std::pin::Pin;
+
 use sqlx::SqlitePool;
 
 /// Почему перевод не состоялся (задача 2).
@@ -69,8 +72,6 @@ where
     // TODO: решите задачу 5
     todo!("решите задачу 5")
 }
-
-use std::future::Future;
 
 /// Будущее `work` живёт столько, сколько нужно вызывающему.
 pub type WorkFuture = Pin<Box<dyn Future<Output = Result<usize, sqlx::Error>> + Send>>;

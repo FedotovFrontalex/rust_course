@@ -94,8 +94,11 @@ pub async fn owners_of(pool: &SqlitePool, ids: &[i64]) -> Result<Vec<String>, sq
         return Ok(Vec::new());
     }
     let json = serde_json::to_string(ids).expect("номера сериализуются");
+    // key — номер элемента в массиве: порядок ответа повторяет порядок списка.
     let rows: Vec<(String,)> = sqlx::query_as(
-        "SELECT owner FROM accounts WHERE id IN (SELECT value FROM json_each(?1))",
+        "SELECT accounts.owner FROM json_each(?1) AS item
+         JOIN accounts ON accounts.id = item.value
+         ORDER BY item.key",
     )
     .bind(json)
     .fetch_all(pool)

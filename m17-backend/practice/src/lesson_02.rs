@@ -36,12 +36,12 @@ pub struct MemoryNotes {
 }
 
 impl NoteStore for MemoryNotes {
-    fn add(&self, text: String) -> Result<u32, StorageError> {
+    fn add(&self, _text: String) -> Result<u32, StorageError> {
         // TODO: решите задачу 1
         todo!("решите задачу 1")
     }
 
-    fn get(&self, id: u32) -> Result<Option<String>, StorageError> {
+    fn get(&self, _id: u32) -> Result<Option<String>, StorageError> {
         // TODO: решите задачу 1
         todo!("решите задачу 1")
     }
@@ -109,12 +109,12 @@ pub async fn show(
 pub struct BrokenStore;
 
 impl NoteStore for BrokenStore {
-    fn add(&self, text: String) -> Result<u32, StorageError> {
+    fn add(&self, _text: String) -> Result<u32, StorageError> {
         // TODO: решите задачу 5
         todo!("решите задачу 5")
     }
 
-    fn get(&self, id: u32) -> Result<Option<String>, StorageError> {
+    fn get(&self, _id: u32) -> Result<Option<String>, StorageError> {
         // TODO: решите задачу 5
         todo!("решите задачу 5")
     }

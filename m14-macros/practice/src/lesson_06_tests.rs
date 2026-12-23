@@ -1,5 +1,7 @@
 //! Тесты к задаче 4 урока 14.6: функция вместо макроса.
 
+use super::clamp;
+
 #[test]
 fn clamp_cuts_off_values_above_the_range() {
     assert_eq!(clamp(15, 0, 10), 10);

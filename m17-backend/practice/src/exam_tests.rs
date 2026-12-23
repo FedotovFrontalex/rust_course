@@ -1,7 +1,6 @@
 //! Тесты к практическим задачам экзамена Модуля 17.
 
 use std::sync::Arc;
-use std::sync::Mutex;
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
@@ -57,7 +56,7 @@ async fn add_header_layer_sets_the_header() {
             .headers()
             .get("x-served-by")
             .and_then(|value| value.to_str().ok()),
-        Some("экзамен")
+        Some("notes")
     );
 }
 

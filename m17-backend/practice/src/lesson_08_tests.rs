@@ -1,9 +1,8 @@
 //! Тесты к задачам урока 17.8: моки, порядок вызовов и слои пирамиды.
 
-use std::sync::Arc;
-
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
+use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
 use http_body_util::BodyExt;
@@ -32,7 +31,7 @@ fn mock_fails_when_configured() {
 
 
 
-fn greeter(axum::extract::Path(name): axum::extract::Path<String>) -> String {
+async fn greeter(axum::extract::Path(name): axum::extract::Path<String>) -> String {
     format!("привет, {name}!")
 }
 

@@ -13,7 +13,7 @@ fn point_json_is_compact() {
 fn point_survives_a_round_trip() {
     let point = Point { x: -5, y: 40 };
 
-    assert_eq!(parse_point(&point_json(&point)), Ok(point));
+    assert_eq!(parse_point(&point_json(&point)).expect("точка читается"), point);
 }
 
 #[test]
@@ -66,10 +66,9 @@ fn area_of_a_circle() {
 
 #[test]
 fn area_of_a_rectangle() {
-    assert_eq!(
-        area(r#"{"kind": "rectangle", "width": 3.0, "height": 4.0}"#),
-        Ok(12.0)
-    );
+    let area = area(r#"{"kind": "rectangle", "width": 3.0, "height": 4.0}"#).expect("прямоугольник читается");
+
+    assert_eq!(area, 12.0);
 }
 
 #[test]
@@ -81,8 +80,8 @@ fn unknown_shape_is_a_data_error() {
 
 #[test]
 fn score_accepts_the_boundaries() {
-    assert_eq!(parse_score("0"), Ok(Score(0)));
-    assert_eq!(parse_score("100"), Ok(Score(100)));
+    assert_eq!(parse_score("0").expect("нижняя граница принята"), Score(0));
+    assert_eq!(parse_score("100").expect("верхняя граница принята"), Score(100));
 }
 
 #[test]

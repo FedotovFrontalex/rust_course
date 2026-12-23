@@ -6,11 +6,31 @@
 use std::io::{self, Write};
 use std::sync::{Arc, Mutex};
 
-use log::Level;
 use log::{LevelFilter, Log, Metadata, Record};
 use tracing::Subscriber;
 use tracing::{debug, info, instrument, warn};
 use tracing_subscriber::EnvFilter;
+
+/// Пишет в общий вектор: с этой обёрткой подписчик работает как с писателем.
+pub struct SharedSink(pub Arc<Mutex<Vec<u8>>>);
+
+impl Write for SharedSink {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.0.lock().expect("мьютекс свободен").write(buf)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for SharedSink {
+    type Writer = Self;
+
+    fn make_writer(&'a self) -> Self::Writer {
+        SharedSink(Arc::clone(&self.0))
+    }
+}
 
 /// Журнал, который собирает записи в памяти (задача 1).
 pub struct MemoryLogger {
@@ -65,7 +85,8 @@ pub fn subscriber(
     tracing_subscriber::fmt()
         .with_ansi(false)
         .without_time()
-        .with_writer(sink)
+        .with_target(false)
+        .with_writer(SharedSink(sink))
         .with_env_filter(EnvFilter::new(directives))
         .finish()
 }

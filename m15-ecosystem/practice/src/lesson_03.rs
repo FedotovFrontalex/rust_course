@@ -11,6 +11,27 @@ use std::sync::{Arc, Mutex};
 use log::{LevelFilter, Log, Metadata, Record};
 use tracing::Subscriber;
 
+/// Пишет в общий вектор: с этой обёрткой подписчик работает как с писателем.
+pub struct SharedSink(pub Arc<Mutex<Vec<u8>>>);
+
+impl Write for SharedSink {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.0.lock().expect("мьютекс свободен").write(buf)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for SharedSink {
+    type Writer = Self;
+
+    fn make_writer(&'a self) -> Self::Writer {
+        SharedSink(Arc::clone(&self.0))
+    }
+}
+
 /// Журнал, который собирает записи в памяти (задача 1).
 pub struct MemoryLogger {
     /// Уровень записей, которые попадают в список.
@@ -20,11 +41,13 @@ pub struct MemoryLogger {
 }
 
 impl Log for MemoryLogger {
+    #[allow(unused_variables)]
     fn enabled(&self, metadata: &Metadata) -> bool {
         // TODO: решите задачу 1
         todo!("решите задачу 1")
     }
 
+    #[allow(unused_variables)]
     fn log(&self, record: &Record) {
         // TODO: решите задачу 1
         todo!("решите задачу 1")
@@ -56,13 +79,21 @@ pub fn subscriber(
     sink: Arc<Mutex<Vec<u8>>>,
     directives: &str,
 ) -> impl Subscriber + Send + Sync + 'static {
-    // TODO: решите задачу 4
-    todo!("решите задачу 4")
+    // TODO: решите задачу 4 — заглушка компилируется, но пишет мимо `sink` и без фильтра
+    tracing_subscriber::fmt()
+        .with_ansi(false)
+        .without_time()
+        .with_target(false)
+        .finish()
 }
 
-/// Писатель, который прячет секрет (задача 5).
+/// Писатель, который прячет секрет (задача 5). Поля читает реализация `Write`,
+/// которую вы напишете, — до решения предупреждение о неиспользуемых полях подавлено.
+#[allow(dead_code)]
 pub struct Redactor<W> {
+    /// Писатель, которому уходят данные.
     inner: W,
+    /// Что заменяется на `***`.
     secret: Vec<u8>,
     /// Хвост, в котором может начинаться секрет.
     pending: Vec<u8>,
@@ -81,6 +112,7 @@ impl<W: Write> Redactor<W> {
 
 /// Задача 5 со звёздочкой. Пишет в `inner`, заменяя каждое вхождение секрета на `***`.
 impl<W: Write> Write for Redactor<W> {
+    #[allow(unused_variables)]
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
         // TODO: решите задачу 5
         todo!("решите задачу 5")

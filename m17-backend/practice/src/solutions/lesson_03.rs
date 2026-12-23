@@ -53,7 +53,7 @@ pub async fn count_open(pool: &SqlitePool) -> Result<i64, sqlx::Error> {
 
 /// Задача 3. Отмечает задачу выполненной; `false`, если задачи нет.
 pub async fn mark_done(pool: &SqlitePool, id: i64) -> Result<bool, sqlx::Error> {
-    let result = sqlx::query("UPDATE tasks SET done = 1 WHERE id = $1")
+    let result = sqlx::query("UPDATE tasks SET done = 1 WHERE id = $1 AND done = 0")
         .bind(id)
         .execute(pool)
         .await?;

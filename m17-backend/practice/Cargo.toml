@@ -6,6 +6,7 @@ edition = "2024"
 [dependencies]
 # Урок 17.1: axum и Tokio (serde — для экстрактора и ответа Json).
 axum = "0.8"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "net"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Урок 17.3: база данных (SQLite собирается из исходников — сборке нужны C-инструменты).
@@ -20,8 +21,6 @@ tower = { version = "0.5", features = ["util"] }
 [dev-dependencies]
 # Урок 17.1: тесты обработчиков и маршрутизаторов без сети.
 http-body-util = "0.1"
-tokio = { version = "1", features = ["macros", "rt"] }
-tower = { version = "0.5", features = ["util"] }
 
 [features]
 solutions = []

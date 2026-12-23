@@ -61,6 +61,9 @@ impl TaskStore for MockTasks {
         let mut calls = self.calls.lock().expect("мьютекс свободен");
         calls.push(format!("get {id}"));
         drop(calls);
+        if self.fail {
+            return Err(String::from("хранилище отказало"));
+        }
         Ok(Some(String::from("мок")))
     }
 }

@@ -75,7 +75,9 @@ pub struct TodoArgs {
 
 /// Задача 3. Описывает действие: `добавить: {text}`, `удалить: {text}` или только текст.
 pub fn describe(args: &TodoArgs) -> String {
-    let TodoCommand::Add { text } | TodoCommand::Remove { text } = &args.command;
+    let text = match &args.command {
+        TodoCommand::Add { text } | TodoCommand::Remove { text } => text,
+    };
     if args.quiet {
         return text.clone();
     }

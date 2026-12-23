@@ -224,7 +224,7 @@ $ cargo run
 
 ### Задача 3. Отметка выполненной
 
-Напишите `mark_done(pool, id: i64) -> Result<bool, sqlx::Error>`: `UPDATE tasks SET done = 1 WHERE id = $1`; `true`, если строка нашлась (`rows_affected() > 0`), `false` — если нет.
+Напишите `mark_done(pool, id: i64) -> Result<bool, sqlx::Error>`: `UPDATE tasks SET done = 1 WHERE id = $1 AND done = 0`; `true`, если строка нашлась (`rows_affected() > 0`), `false` — если нет.
 
 **Ожидаемый результат:** после вставки `mark_done(номер)` — `true`, повторная отметка того же номера — `false`, `mark_done(999)` — `false`.
 
@@ -242,7 +242,7 @@ $ cargo run
 
 Напишите `search(pool, needle: &str) -> Result<Vec<String>, sqlx::Error>`: заголовки, содержащие `needle`, без учёта регистра; подстрока идёт параметром `.bind`, а не склейкой строк.
 
-**Ожидаемый результат:** после вставок «выучить sqlx», «перейти на PostgreSQL», «написать тесты»: `search("SQL")` находит «выучить sqlx» (регистр не важен), `search("пере")` — один заголовок, `search("нет такого")` — пустой список.
+**Ожидаемый результат:** после вставок «выучить sqlx», «перейти на PostgreSQL», «написать тесты»: `search("SQL")` — два заголовка: «выучить sqlx» (регистр не важен) и «перейти на PostgreSQL» (в слове есть `SQL`); `search("пере")` — один заголовок, `search("нет такого")` — пустой список.
 
 **Подсказка:** `WHERE title LIKE '%' || $1 || '%'` и `.bind(needle)`; в SQLite `LIKE` не различает регистр для ASCII.
 

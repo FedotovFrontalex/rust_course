@@ -3,7 +3,8 @@
 //! Собираются только с функцией `solutions`:
 //! `cargo test --features solutions lesson_01`.
 
-use crate::lesson_01::MINUTES_PER_HOUR;
+/// Количество минут в одном часу.
+pub const MINUTES_PER_HOUR: u32 = 60;
 
 /// Задача 1.
 pub fn make_ten() -> i32 {

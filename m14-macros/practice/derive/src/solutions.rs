@@ -23,10 +23,10 @@ struct TextTimes {
 
 impl Parse for TextTimes {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        Ok(Self {
-            text: input.parse()?,
-            times: input.parse()?,
-        })
+        let text: LitStr = input.parse()?;
+        input.parse::<Token![,]>()?;
+        let times: LitInt = input.parse()?;
+        Ok(Self { text, times })
     }
 }
 
@@ -238,7 +238,7 @@ fn expand_describe(input: &DeriveInput) -> syn::Result<TokenStream2> {
     Ok(quote! {
         impl #name {
             pub fn describe(&self) -> ::std::string::String {
-                ::std::format!(#pattern, #(#names: self.#names),*)
+                ::std::format!(#pattern, #(self.#names),*)
             }
         }
     })
@@ -385,31 +385,33 @@ pub fn routes(input: TokenStream) -> TokenStream {
 
 fn expand_alias(alias: Ident, item: &ItemFn) -> syn::Result<TokenStream2> {
     let name = &item.sig.ident;
-    let inputs = &item.sig.inputs;
     let output = &item.sig.output;
 
-    // имена вида __arg0 подходят любым образцам параметров — даже `(a, b): (i32, i32)`
-    let arguments = item
-        .sig
-        .inputs
-        .iter()
-        .enumerate()
-        .map(|(index, argument)| match argument {
-            FnArg::Typed(_) => {
-                let argument = format_ident!("__arg{}", index);
-                Ok(quote! { #argument })
+    // имена вида __arg0 подходят любым образцам параметров — даже `(a, b): (i32, i32)`:
+    // псевдоним получает те же типы под новыми именами, и они же идут в вызов
+    let mut parameters = Vec::new();
+    let mut arguments = Vec::new();
+    for (index, argument) in item.sig.inputs.iter().enumerate() {
+        match argument {
+            FnArg::Typed(pattern) => {
+                let value = format_ident!("__arg{}", index);
+                let ty = &pattern.ty;
+                parameters.push(quote! { #value: #ty });
+                arguments.push(quote! { #value });
             }
-            FnArg::Receiver(_) => Err(syn::Error::new_spanned(
-                argument,
-                "#[alias] работает только с функциями без self",
-            )),
-        })
-        .collect::<syn::Result<Vec<_>>>()?;
+            FnArg::Receiver(_) => {
+                return Err(syn::Error::new_spanned(
+                    argument,
+                    "#[alias] работает только с функциями без self",
+                ));
+            }
+        }
+    }
 
     Ok(quote! {
         #item
 
-        fn #alias(#inputs) #output {
+        fn #alias(#(#parameters),*) #output {
             #name(#(#arguments),*)
         }
     })
