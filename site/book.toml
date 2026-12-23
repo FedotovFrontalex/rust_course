@@ -18,7 +18,8 @@ smart-punctuation = true
 no-section-label = true
 additional-css = ["custom.css"]
 # Русские подписи вместо английских у кнопок, поиска и тем; поиск по-русски.
-additional-js = ["ru.js", "search-ru.js"]
+# course.js — интерактивные тесты, кнопка «Проверить» у задач, прогресс читателя.
+additional-js = ["ru.js", "search-ru.js", "course.js"]
 # Адрес сайта с собственным доменом: по нему страница «не найдено» (404) находит стили и ссылки.
 site-url = "https://rust-course.ru/"
 # Значка-ссылки на репозиторий курса в меню нет: исходники курса сайт не раздаёт.

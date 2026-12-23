@@ -1,0 +1,244 @@
+m00-start/lesson_01	no	none	none	-	-	-	нет файлов задач			-			-
+m00-start/lesson_02	no	none	none	-	-	-	нет файлов задач			-			-
+m00-start/lesson_03	no	none	none	-	-	-	нет файлов задач			-			-
+m00-start/lesson_04	no	none	none	-	-	-	нет файлов задач			-			-
+m00-start/exam	no	none	none	-	-	-	нет файлов задач			-			-
+module	m00-start	error	162a47f1286edb78	error: expected `;`, found `println`; error[E0308]: mismatched types
+m01-basics/lesson_01	check	pass	ok	776f25dea8166e63	6f08558f596b9e81	795e0e79e2849fe5				-			-
+m01-basics/lesson_02	check	pass	ok	14cfb40a1f68e6ae	61b3b64930a37de1	ac2e255b27422ed5				-			-
+m01-basics/lesson_03	check	pass	ok	53c32d3aae4d774c	e98b0b5144a045d1	f879ddad13167285				-			-
+m01-basics/lesson_04	check	pass	ok	83a2441dece580ae	66ecfff9a616d87a	b48cd6a4591e05ca				-			-
+m01-basics/lesson_05	check	pass	ok	1f9cf82dfc9012fc	6de36b2d02edbef1	93e7ae539eaeb636				-			-
+m01-basics/lesson_06	check	pass	ok	4dc2c22f9fac210d	73f4dc4bfc5277a1	34c63d4b31efb354				-			-
+m01-basics/lesson_07	check	pass	ok	0c15af321129daa1	295f29affdba23cf	b57ebcf6db2dbac9				-			-
+m01-basics/lesson_08	check	pass	ok	73ee74def63b3a1a	a15d489587642183	308e2acff1e028ff				-			-
+m01-basics/exam	check	pass	ok	e525a467732d73ea	1ba357b032671848	83261f73a3258196				-			-
+module	m01-basics	ok	9285cf05279b925e	
+m02-ownership/lesson_01	check	pass	ok	710b97ced415215f	9f8e0cadad55c133	b701b01de569bb0b				-			-
+m02-ownership/lesson_02	check	pass	ok	05f904f1356ec5c6	6618541702156355	4c9b5bfe651cd614				-			-
+m02-ownership/lesson_03	check	pass	ok	13f903ca36591673	5068a1141daf14a2	d14ab7284dcc964a				-			-
+m02-ownership/lesson_04	check	pass	ok	ae5b611fbc4c5d07	be76c902dafeca84	84ca1143dd024a0c				-			-
+m02-ownership/lesson_05	check	pass	ok	0157048c46681427	34f3b097c6cdc011	1df0a560faec809f				-			-
+m02-ownership/lesson_06	check	pass	ok	3ab91e145a6cc2c5	14b005b4a71b589b	a1a05d1378262447				-			-
+m02-ownership/lesson_07	check	pass	ok	922e10430bf4973d	e848030a846cd175	d5ae070f333bdf04				-			-
+m02-ownership/lesson_08	check	pass	ok	2d1ca7a1ad988bf9	f22ed20c08cbafe0	c0498de8542a0533				-			-
+m02-ownership/exam	check	pass	ok	61791469e4b0ea97	56e64b85d1e287fd	e70d1a5e9d5c2c84				-			-
+module	m02-ownership	ok	e319247f271f4182	
+m03-structs-enums/lesson_01	check	pass	ok	0cd4e20ba2a88f2a	8b060099606bcb21	1fc7154224fec61c				-			-
+m03-structs-enums/lesson_02	check	pass	ok	755d388b5e19a0b5	4c420011b629ebb6	c128d066747dcbb2				-			-
+m03-structs-enums/lesson_03	check	pass	ok	ffaf41c7b0d01a34	9e840b40dbc97ed6	5d3f1be8f94d1c78				-			-
+m03-structs-enums/lesson_04	check	pass	ok	c1b738be730adb97	ee90bb2cdc093680	e41e13cbcf51249f				-			-
+m03-structs-enums/lesson_05	check	pass	ok	18f94aa7e0d9692b	48fd79bea7acddb6	5c3f0ead24d591b0				-			-
+m03-structs-enums/lesson_06	no	fail	none	dc9a0a30486d2ac0	26a4c970a66194f3	c13c3aa05054e798	('FAILED', '5', '4')			-			-
+m03-structs-enums/exam	check	pass	ok	c8ad8830c9dd5d95	6db3ace98d0f7a66	ad14e3032c005f8e				-			-
+module	m03-structs-enums	ok	d37ba7e3f8996c68	
+m04-collections-errors/lesson_01	check	pass	ok	540f6ebec2521af9	221f69d6192ef06d	075e867e90bb1b4c				-			-
+m04-collections-errors/lesson_02	check	pass	ok	863e38ece807298c	0f11644f6df18b9b	206c83b746aae095				-			-
+m04-collections-errors/lesson_03	check	pass	ok	e95ae1750618bd38	2be22741222f7030	fca30597963bb847				-			-
+m04-collections-errors/lesson_04	check	pass	ok	9aa51e86d92fe1ec	5c9f1e5dc98c71e7	f5a047353438bf12				-			-
+m04-collections-errors/lesson_05	check	pass	ok	17229f25d693a910	321a75e32e36d807	43bc0de62cd3894e				-			-
+m04-collections-errors/lesson_06	check	pass	ok	7a4b90c846f62abb	8af62c0f48e72def	12d6484c70c0d66d				-			-
+m04-collections-errors/lesson_07	check	pass	ok	b2f48024bcfe8128	848b7ab6acebe8e9	679907c06bd66d68				-			-
+m04-collections-errors/exam	check	pass	ok	c471dd0b721607db	38b69430d9068d15	fb2994b821ac120e				-			-
+module	m04-collections-errors	ok	c432dca4db83ba6e	
+m05-generics-traits/lesson_01	check	pass	ok	8f78f3c1263c7257	a06ea70dc7cb97e9	cedb70eebabeed92				-			-
+m05-generics-traits/lesson_02	check	pass	ok	0e07267c34d37b41	0a04231e130ce86b	652361343ebaab77				-			-
+m05-generics-traits/lesson_03	check	pass	ok	1de30122760d9009	d3df4dc4650dff4e	0776d84808e1bd53				-			-
+m05-generics-traits/lesson_04	check	pass	ok	abdb2bc68f806ba6	48bb773debbc3a41	4bc48a69be394780				-			-
+m05-generics-traits/lesson_05	check	pass	ok	8d26a99ce388e2c3	ee6ddb77788551e6	43c6523dba371111				-			-
+m05-generics-traits/lesson_06	check	pass	ok	85577d3a9faaf862	70408206e1fba741	629127176bdd4e14				-			-
+m05-generics-traits/lesson_07	check	pass	ok	558546c244c695ab	a6f4dfbf9b6b8325	6930649ce93f7e2e				-			-
+m05-generics-traits/exam	check	pass	ok	ff286a2a94f374af	cd9e6b6121261942	e9e31f51d7e96f6d				-			-
+module	m05-generics-traits	ok	8a77aa5177c1f924	
+m06-closures-iterators/lesson_01	check	pass	ok	acc1975e5b0c2884	59280d2bb649a6e4	30a4425a829f6805				-			-
+m06-closures-iterators/lesson_02	check	pass	ok	1b6abe92d11d487c	b76a08c07add5829	77e0640049f80d77				-			-
+m06-closures-iterators/lesson_03	check	pass	ok	326855b680974d5c	c00488253679ecc9	82398763555ad564				-			-
+m06-closures-iterators/lesson_04	check	pass	ok	ee69506c3d6ebeb6	3a48d3cb8e8dc4ba	ce1288cf9516bca7				-			-
+m06-closures-iterators/lesson_05	check	pass	ok	6ab15a05821ce0be	c924f059c7b1a6dc	b54c0dc7233eec01				-			-
+m06-closures-iterators/lesson_06	check	pass	ok	200e48418ac97158	987070574f4050c1	cebc888724db88fb				-			-
+m06-closures-iterators/exam	check	pass	ok	a370242c780c03ee	ca58c914773d98d7	74f0dbf5aa10b628				-			-
+module	m06-closures-iterators	ok	361c60912df42097	
+m07-smart-pointers/lesson_01	check	pass	ok	50493d5c35d0ee60	c5cb73053f43bc8b	4a1e16082f12ff9c				-			-
+m07-smart-pointers/lesson_02	check	pass	ok	117573bbd083e095	0930d117cae6fc5e	e13181e50f2a88a1				-			-
+m07-smart-pointers/lesson_03	check	pass	ok	91d32aeb082ef2cd	4a58050104bcd6b4	e19aa0db5c29efae				-			-
+m07-smart-pointers/lesson_04	check	pass	ok	d3e57ad1ff9bae65	04352fc07c937bc2	bf61907d4af3c4ee				-			-
+m07-smart-pointers/lesson_05	check	pass	ok	38f0110d0581da79	9fe6114a6ef590f5	8bca09f4d7103d16				-			-
+m07-smart-pointers/lesson_06	check	pass	ok	d371d397c48e6c8a	37a8facb7014a17b	de03f21443707a9e				-			-
+m07-smart-pointers/lesson_07	check	pass	ok	13125cf6959c08f4	8b9ac21a3146f269	d95be2739dbfea65				-			-
+m07-smart-pointers/exam	check	pass	ok	5361525c0fa63e87	8d8478b27f53bb20	7a4da9e8c3fdcbcc				-			-
+module	m07-smart-pointers	ok	b76dd8d7dde411c1	
+m08-modules-cargo/lesson_01	no	pass	ok	b6d642c885ce8040	a94038a018f5b078	6cfe269f7250f81e				-			-
+m08-modules-cargo/lesson_02	no	pass	ok	c284d8e2fbf325f1	8dd035b075a95fb5	3e896e06ce02b7ff				-			-
+m08-modules-cargo/lesson_03	check	pass	ok	008d4a6c86cbe3a1	9062396ae7bc3227	9d9874538583f5ac				-			-
+m08-modules-cargo/lesson_04	check	pass	ok	965b7c8f7c5c04fc	e8ca45c5dab3cefd	0c14b008134ef4f1				-			-
+m08-modules-cargo/lesson_05	check	pass	ok	e06fccc0a86e8d8d	33a3522e95a34afc	aa1b3b19b682a62a				-			-
+m08-modules-cargo/lesson_06	check	pass	ok	eeeb37d1571dc836	cb2ab94c4f1cf363	72e93cb724de1069				-			-
+m08-modules-cargo/exam	no	pass	ok	69fe9406e6648b00	6a810e16ee682eb7	addc1d8839f65bbd				-			-
+module	m08-modules-cargo	ok	fd63945ac2fcb8f9	
+m09-advanced-traits/lesson_01	check	pass	ok	d95f8519a4c4ceb8	6d2ffe12c15acb13	ba27f8384228699c				-			-
+m09-advanced-traits/lesson_02	check	pass	ok	b7e305ea0eedc217	d40e93d37c0eb920	3b53c4e50a1f8184				-			-
+m09-advanced-traits/lesson_03	no	pass	error	899090d6f1ef1549	a9d20adf8e56a8cb	4640cfd96e1dd153	в браузере другие ошибки, чем в крейте			-			-
+m09-advanced-traits/lesson_04	no	pass	error	3d5e3198c357b0f8	3185d0b45988c1d3	f4e8f4df1a226c1f	в браузере другие ошибки, чем в крейте			-			-
+m09-advanced-traits/lesson_05	no	pass	error	6efc6a8ea8702225	77f12512dde5795f	4d177da42efe6eaf	в браузере другие ошибки, чем в крейте			-			-
+m09-advanced-traits/lesson_06	check	pass	ok	45020001d7276817	5f08a3b6ef9d95d9	cde318267fa24de3				-			-
+m09-advanced-traits/lesson_07	check	pass	ok	65c24fa89a8392c2	ce4a1f0bf1a25a78	85ba827f6c27f464				-			-
+m09-advanced-traits/exam	no	pass	error	75f803b5ff043728	ee565433dc5ce95b	e673b4092f6a08b1	в браузере другие ошибки, чем в крейте			-			-
+module	m09-advanced-traits	error	42978677e6ed059b	error[E0277]: the size for values of type `[{integer}]` cannot be known at compilation time; error[E0277]: the size for 
+m10-testing-quality/lesson_01	check	pass	ok	04f8166f9179c3d6	9d1280a1e5995070	6aea2a227fa25d0f				-			-
+m10-testing-quality/lesson_02	no	none	none	0b959d5acda943d0	-	a06a08bfc30f86dc	нет файлов задач			-			-
+m10-testing-quality/lesson_03	no	pass	ok	5919e68c1c4cd1ba	c3544be04e0d114d	66a83df7d2cda6ad				-			-
+m10-testing-quality/lesson_04	no	pass	ok	3c09d70a900fefac	9e34131135607854	bda52952cdff4023				-			-
+m10-testing-quality/lesson_05	no	pass	ok	89a9eac9b1b3e5d7	eaee7582215cee46	740f279f31d8701f				-			-
+m10-testing-quality/lesson_06	no	pass	error	9d90e8e10a39b27b	22be760481441471	6a5141e569b6e3e4	в браузере другие ошибки, чем в крейте			-			-
+m10-testing-quality/lesson_07	no	pass	error	f6c36432d3d5cf90	d1b9b92593ea872f	f3c76bd1713febe0				-			-
+m10-testing-quality/exam	no	pass	ok	c4bd12dc7b8255f6	912907f1479df50e	779c248649a104df				-			-
+module	m10-testing-quality	ok	4c25e44feaf50ec4	
+m11-concurrency/lesson_01	check	pass	ok	a38b7e79c5e5b4a0	51932d2c1aa572ea	43b23800300948ef				-			-
+m11-concurrency/lesson_02	no	pass	error	8beb417fdd1469bf	73f9a218294f1cf2	7ecff14819a2ea4a	в браузере другие ошибки, чем в крейте			-			-
+m11-concurrency/lesson_03	check	pass	ok	fa566d603ecff7eb	08cf025dbe699a14	a24c52a41e1d46fe				-			-
+m11-concurrency/lesson_04	check	pass	ok	7bfa50e03ddbd223	38839364524a6b2a	07ee8e56f05ae75d				-			-
+m11-concurrency/lesson_05	check	pass	ok	86843d939d2899da	cacb676d578e4322	d8c6ee695b592cdc				-			-
+m11-concurrency/lesson_06	check	pass	ok	017bc3829bab56e1	a577c78633f35df9	f26d457cad281b44				-			-
+m11-concurrency/lesson_07	no	pass	ok	2a011f58be7a47c2	67b5490cece0950e	675caefbaf027bdd				-			-
+m11-concurrency/lesson_08	check	pass	ok	2935b7df1f27cae1	59995f07456e9bed	e34869687b407708				-			-
+m11-concurrency/exam	check	pass	ok	9e4c73afe5782f91	3e237ae4f90fb89d	1f81a2d379ecfaff				-			-
+module	m11-concurrency	ok	8b8e2b7cbdc69fd8	
+m12-asynchronous/lesson_01	no	pass	ok	4008588796adafa9	0ca803ed25078043	950241aad4c41482				-			-
+m12-asynchronous/lesson_02	no	pass	ok	a092edf6a986e7af	9c91dabfc97b0b64	339d168d00a06834				-			-
+m12-asynchronous/lesson_03	no	pass	ok	d91a0a9c2e808f97	b6ca54891ebea6df	3850fee3bffbeb3a				-			-
+m12-asynchronous/lesson_04	no	pass	ok	13481398cd29ce9e	cab1af19d5fe9e6c	550719e1fa2133e5				-			-
+m12-asynchronous/lesson_05	no	pass	ok	2cdec7d5a3b1948a	174a49387acb1010	e3d4fc8efa14d20e				-			-
+m12-asynchronous/lesson_06	no	pass	ok	ef623a647fc1590e	ee43a137f7198fb2	9e2b2eb03198f67c				-			-
+m12-asynchronous/lesson_07	no	pass	ok	901b59c98f8b6019	2b72fe2194f43088	98a88e77c2d39840				-			-
+m12-asynchronous/lesson_08	no	pass	ok	dd51dd4512cd5c0e	d8abd031fb98d0b0	c0ac8f98f048e14d				-			-
+m12-asynchronous/lesson_09	no	pass	ok	d34b1cf4e33b8ea3	03bac6d67dce0c2b	92bedc37f410fcf3				-			-
+m12-asynchronous/exam	no	pass	ok	4640b25c02961cf6	9949ed1579e1c420	7bc951bde95fe791				-			-
+module	m12-asynchronous	ok	c57082e72fa52f36	
+m13-unsafe-c/lesson_01	check	pass	ok	e5117262292325d1	595830c796b7920c	5d2dcb51c411eac2				-			-
+m13-unsafe-c/lesson_02	check	pass	ok	1b132ea3a4ad3e25	92c04f62b200eff5	7a1e607c43bee100				-			-
+m13-unsafe-c/lesson_03	no	pass	error	025b0ce7f9785993	2dc60be4357d5f0b	bc940631633ff970	в браузере другие ошибки, чем в крейте			-			-
+m13-unsafe-c/lesson_04	check	pass	ok	a9c80d809e4fb9e1	ce64a2fda838287f	45fff1e409a15c93				-			-
+m13-unsafe-c/lesson_05	check	pass	ok	d67f220126fba2e7	1f28080a620fa108	6ad736848d109fda				-			-
+m13-unsafe-c/lesson_06	no	pass	error	ab3c5682727d1b16	0bbc20394912304b	e37eacbef1c57fbc				-			-
+m13-unsafe-c/lesson_07	no	pass	error	3cff976a28d1268c	44336ad1490e324f	9317991609ac8bb5	в браузере другие ошибки, чем в крейте			-			-
+m13-unsafe-c/exam	no	pass	error	c3cd4352ce3d9612	f04074a79951446f	7154815b80f201b2				-			-
+module	m13-unsafe-c	error	e1deccdb6f4b66b8	error[E0277]: `*mut u32` cannot be sent between threads safely; error[E0277]: `*mut u8` cannot be sent between threads s
+m14-macros/lesson_01	no	pass	error	8dcfe805baa44467	064429081cdbc563	92fb649db8dc36d3	в браузере другие ошибки, чем в крейте			-			-
+m14-macros/lesson_02	no	pass	error	272f6ed3e483db2a	12082624caa66634	3dae059f28477bbb	в браузере другие ошибки, чем в крейте			-			-
+m14-macros/lesson_03	no	pass	ok	22b65e6517beef3d	8a94da4d4a19a0b0	918f42cc54aec459		derive/src/tasks.rs	урока 14.3	91f57e7ec2442d24	derive/src/solutions.rs	урока 14.3	59d18fa725b6ca98
+m14-macros/lesson_04	no	pass	ok	80f3ba58fa27224d	2d6f01b3c1ee4a74	4f56bc9dae5a9a11		derive/src/tasks.rs	урока 14.4	91f57e7ec2442d24	derive/src/solutions.rs	урока 14.4	59d18fa725b6ca98
+m14-macros/lesson_05	no	pass	ok	13ac774ab0ba5185	57d002afbfef706e	dd17042ac784ec54		derive/src/tasks.rs	урока 14.5	91f57e7ec2442d24	derive/src/solutions.rs	урока 14.5	59d18fa725b6ca98
+m14-macros/lesson_06	check	pass	ok	e65dee4424a7c67d	b774c73eb74dc878	481e55631789963b		derive/src/tasks.rs	урока 14.6	91f57e7ec2442d24	derive/src/solutions.rs	урока 14.6	59d18fa725b6ca98
+m14-macros/exam	no	pass	error	b64be4e75eebcbed	9ba96feb89a180df	66b7e0626d9fb28c		derive/src/tasks.rs	экзамена	91f57e7ec2442d24	derive/src/solutions.rs	экзамена	59d18fa725b6ca98
+module	m14-macros	split	00be4c6956504fb4	не собираются до решения: 14.1, 14.2, экзамен
+m15-ecosystem/lesson_01	no	pass	ok	2a08cf1d3e4c9398	eaefa4ba515faf3a	967aa22528d0b1de				-			-
+m15-ecosystem/lesson_02	no	pass	ok	74185a7edb640228	37db7dd31eddde4d	4bb7b34064b37f87				-			-
+m15-ecosystem/lesson_03	no	pass	ok	137a7e9afba23de5	48932c0ee5c49432	6b04c9105b8fefdf				-			-
+m15-ecosystem/lesson_04	no	pass	ok	ac8357fee18c98e8	4a7c4630ebfe2b95	79f8b1e74cb8c548				-			-
+m15-ecosystem/lesson_05	no	pass	ok	aecd7628089d592a	c497caf604e7bc52	d714007a376537e1				-			-
+m15-ecosystem/lesson_06	no	pass	ok	94aaa6b3e4893e9b	f6c1dfb823f81763	75fa27c9f088aefa				-			-
+m15-ecosystem/lesson_07	no	pass	ok	9f91ce8459ec4122	f52b01ae9e5a564b	ec762f52886d148c				-			-
+m15-ecosystem/exam	no	pass	ok	54a5ef34d381c2bc	47c65abb77be6d15	4512021cdbcd8874				-			-
+module	m15-ecosystem	ok	9c64f7b682cfbc69	
+m16-web-internals/lesson_01	check	pass	ok	4ecae2afb10d50de	e0d5b3fee3bf5fdc	8345c503c68abf67				-			-
+m16-web-internals/lesson_02	check	pass	ok	2779c4e3418f89fa	3d48a4264ea628dd	40706d0cd8f65357				-			-
+m16-web-internals/lesson_03	no	pass	ok	254b8bbfece6ada0	509252e8c0b3ee19	b3b35b139cf34111				-			-
+m16-web-internals/lesson_04	no	pass	ok	2c7118f6c062e51b	53d373d238e9a3e2	f2cf2cf8c537b26b				-			-
+m16-web-internals/lesson_05	no	pass	ok	56ec57cf99f6c48b	085b0a5aa10a5705	663e96ad83b1cd88				-			-
+m16-web-internals/lesson_06	no	pass	ok	31f23dba70bc4150	039f6fd9563c5810	7e428fb482972fbd				-			-
+m16-web-internals/lesson_07	check	pass	ok	08b6ae9bd3acefc1	5b00bcdb6d19017d	46f7c61fc105473b				-			-
+m16-web-internals/lesson_08	check	pass	ok	c20e59e9ac23eebb	ac95eb5e73442724	83e3106d4c249ef1				-			-
+m16-web-internals/exam	no	pass	ok	426df375189d3367	0cb29904d056f042	a2e9de07348ea8ed				-			-
+module	m16-web-internals	ok	87ed56243badb499	
+m17-backend/lesson_01	no	pass	ok	0bfd90c7a40b7aeb	cb383add2380c8e8	52044423b9274e5f				-			-
+m17-backend/lesson_02	no	pass	ok	6a013b2519bb4da9	2bddf3358b02da7e	a4fc17aab835335c				-			-
+m17-backend/lesson_03	no	pass	ok	d307b8fc289521eb	585abcb0f6bae566	feffd5027a046325				-			-
+m17-backend/lesson_04	no	pass	ok	cdb55ba041da541c	db57e48f584cc47e	31bcd31ca5ffa00d				-			-
+m17-backend/lesson_05	no	pass	ok	049ac9d99a061e86	b53024ecab8ae254	676aa6e412f6f6ce				-			-
+m17-backend/lesson_06	no	pass	ok	99991d1824ba2f1e	b12108f32950b580	baf77c07fe4fc03b				-			-
+m17-backend/lesson_07	no	pass	ok	314d2e018b49de0b	a58489cd52e390fc	866d5ec7106cb615				-			-
+m17-backend/lesson_08	no	pass	ok	859ac66eeb734088	82d09791d0b95d19	b2907dcff6a7014a				-			-
+m17-backend/exam	no	pass	ok	2db25f170f513caa	f57fab8262b2ba6d	e7cb5c4537dde841				-			-
+module	m17-backend	ok	03bdeeb23310c1c4	
+m18-performance/lesson_01	check	pass	ok	4d2a2699db0f2f8f	d6d7cd4b78a276f9	bc21f9142d613525				-			-
+m18-performance/lesson_02	check	pass	ok	bef915eede6fe723	d44c7308e2d27446	277c53d41f0fbbdc				-			-
+m18-performance/lesson_03	no	pass	ok	5bb991efd03db85e	9cf406bab91c4118	66968b1039067316				-			-
+m18-performance/lesson_04	check	pass	ok	28a1aaeb966dad61	711c926e48d3dcd4	87bd4750d33346c3				-			-
+m18-performance/lesson_05	check	pass	ok	0b7c6769e971f915	e0b352f3583a8858	03aa5d69934dc293				-			-
+m18-performance/lesson_06	check	pass	ok	5a2c3c28dad927d9	a816ffa578013178	c98eb9bf465d79da				-			-
+m18-performance/lesson_07	check	pass	ok	8f959ada8bfb651b	38eb43f535f1b8dc	a0683d6c71f6807e				-			-
+m18-performance/exam	no	pass	error	9198af5cd1130e4d	679cfb1226d07b53	3966fa60393f2dac	в браузере другие ошибки, чем в крейте			-			-
+module	m18-performance	error	ac9608d4ff2c0319	error[E0599]: the method `clone` exists for struct `Vec<exam::Entry>`, but its trait bounds were not satisfied
+m19-engineering/lesson_01	check	pass	ok	7226eaf28e4c9af3	3b4931506545613a	9d415752457670f0				-			-
+m19-engineering/lesson_02	check	pass	ok	64a89d10bc3532c4	4a143a62f3abbabd	5e3fb1441c73b527				-			-
+m19-engineering/lesson_03	check	pass	ok	dc9c3fe3f3c998bd	a1c50edb524dd545	bfbc7d17e3d648ce				-			-
+m19-engineering/lesson_04	check	pass	ok	2960c6914cbde6f6	a45605eca80125f2	cfbb849ba1286158				-			-
+m19-engineering/lesson_05	check	pass	ok	6c80f2a486c0fd1e	925f8aa49aacabaf	2d43ab3ce2b71c40				-			-
+m19-engineering/lesson_06	check	pass	ok	5f32216414c73918	bc797b90872d6d39	bb54aa228177593a				-			-
+m19-engineering/lesson_07	check	pass	ok	00b0f258c4bbacfb	64bda3326953c55b	9c09eed485fb8022				-			-
+m19-engineering/exam	check	pass	ok	b7ce167be867e751	1bcfa772814a96af	3108ef7d4628476d				-			-
+module	m19-engineering	ok	507676eaf8946944	
+m20-architecture/lesson_01	check	pass	ok	f6acddb86a584580	6df0e092c4556c23	dd5a2b33dca0a6a2				-			-
+m20-architecture/lesson_02	check	pass	ok	9b1bbfef033feba5	147f1c8cb172b655	2b432d34cfaa7831				-			-
+m20-architecture/lesson_03	check	pass	ok	8e1999e39d6c7762	de6bddd494c883e7	d1cc6b97f8ea5f46				-			-
+m20-architecture/lesson_04	check	pass	ok	f6573e3d8e5c6697	553a71402487c3ea	25c4edf08be639c7				-			-
+m20-architecture/lesson_05	check	pass	ok	7731e28361bdc943	10a158348cc26051	ec5996ff6e480dda				-			-
+m20-architecture/lesson_06	check	pass	ok	ac7ec91251d22341	9d54bae560d39125	3d006d42528c5d27				-			-
+m20-architecture/lesson_07	check	pass	ok	16c18f2972421ffe	3a758192777bace9	4ff6dc6cfbe04089				-			-
+m20-architecture/exam	check	pass	ok	ce990e07772a4a78	c5e408f424a77022	a38c560c35925187				-			-
+module	m20-architecture	ok	1acd55deb09ebd87	
+m21-wasm/lesson_01	check	pass	ok	40c3ee9af4882c9f	43a39fef91648532	bfb274e0ca4e282d				-			-
+m21-wasm/lesson_02	check	pass	ok	7f2c194f029061de	b9140da396593ed8	ad32074f7dca6cae				-			-
+m21-wasm/lesson_03	check	pass	ok	1de213c3424c5197	7b0481387378ced0	dcd0e580ce6c3051				-			-
+m21-wasm/lesson_04	check	pass	ok	b1049f8360232fd7	2fb1568302409e03	3eff3cd6b0afdabd				-			-
+m21-wasm/lesson_05	check	pass	ok	ed7ef1fe7a9c1911	edd91475360a56fd	464cc5031d7f0f01				-			-
+m21-wasm/lesson_06	check	pass	ok	de0d77088a2b9ad3	8fdcd28a98630235	7b7fae6b2d91126d				-			-
+m21-wasm/lesson_07	check	pass	ok	e6bdd6bf7eda5c33	1860bfb633450558	2c8e27784af8b000				-			-
+m21-wasm/lesson_08	check	pass	ok	31afda34e63ec2b6	65a2475611885e2f	d84c0b3dce9273ad				-			-
+m21-wasm/exam	check	pass	ok	9c303e8257d4ee93	219ec3686ea84fc4	829a1f13a4e44d3d				-			-
+module	m21-wasm	ok	4f4c073efcc16069	
+m22-embedded/lesson_01	check	pass	ok	a7984acaabb95fa7	6be806ef317ae53d	a337bbd40e23cad0				-			-
+m22-embedded/lesson_02	check	pass	ok	d6dfa236b3a0d9ba	ed89e97e3745a0d0	a245ef35340c3090				-			-
+m22-embedded/lesson_03	check	pass	ok	34719a1a82e51bc0	7ef88b6c34272699	5a8432e07b5f6e28				-			-
+m22-embedded/lesson_04	check	pass	ok	7ef0e62bb75ba769	d34b09711f19358a	2339f762de5c89eb				-			-
+m22-embedded/lesson_05	check	pass	ok	3671ce12f798d719	9f8113fe12fe6567	ef8d6a6626bc209b				-			-
+m22-embedded/lesson_06	check	pass	ok	8fd35ab464495280	3e88c098a668e192	40dba1615d51f8c7				-			-
+m22-embedded/lesson_07	check	pass	ok	65ccde7378dd5bbf	e237b0d6d5affd13	57bd80445cf3114a				-			-
+m22-embedded/lesson_08	check	pass	ok	70484e3c67b58475	4df2afbcc7dcc7c2	9d57019b79920473				-			-
+m22-embedded/exam	check	pass	ok	25014eb6f09e705f	684ff8b0415a6e67	38c16fa6c24e397d				-			-
+module	m22-embedded	ok	53236cb562259b31	
+m23-system/lesson_01	check	pass	ok	8b7a20bf8b58f070	60bdc6c2e37c2058	6a1b72ba5a5fea85				-			-
+m23-system/lesson_02	check	pass	ok	0543fac6984089ec	06e4205beaf5ec79	22825e13af12d542				-			-
+m23-system/lesson_03	check	pass	ok	0c3211ee1d111d09	97ad455d0bec584e	873f283e0e95d39e				-			-
+m23-system/lesson_04	check	pass	ok	b9bb6bca129fde82	8b4c421ae9b814e2	f40cda46e0fa9596				-			-
+m23-system/lesson_05	check	pass	ok	321b793736737088	261d3e133898ccf7	12acb9cb129e0ef5				-			-
+m23-system/lesson_06	check	pass	ok	cbb1b2fa66a71db5	55efedb55e6d9be7	305c65d68b69abe2				-			-
+m23-system/lesson_07	check	pass	ok	c9d60ac32ebaa307	f8badb59542ff90c	3c393245a3fad0eb				-			-
+m23-system/lesson_08	check	pass	ok	5fd55b21f6445398	57e6d67f85053d63	37e87f562f0b4c95				-			-
+m23-system/exam	check	pass	ok	6fb1907ea847bc23	67af456bbe34204e	41bc80396d87de1c				-			-
+module	m23-system	ok	bb1e792d9cb656bd	
+m24-desktop/lesson_01	check	pass	ok	875efda9a025a6cc	b22526190b9bce71	fddd30726b6dc3cf				-			-
+m24-desktop/lesson_02	check	pass	ok	713ceb4d19088776	2cc2a88118231e1e	f433fc01a6a26323				-			-
+m24-desktop/lesson_03	check	pass	ok	e4230d4d22fa9eaa	48a449114e3b728a	b8f3e4986d5d5416				-			-
+m24-desktop/lesson_04	check	pass	ok	b1d5dc60810db49b	84098d08eecd5c10	f7bc9c49ce29363a				-			-
+m24-desktop/lesson_05	check	pass	ok	f04ff833bb30b7d2	570417838dff5281	be77d28baa1a1bb2				-			-
+m24-desktop/lesson_06	check	pass	ok	615b7d2f980aed94	9382b7abaf35f349	8896796706d881c4				-			-
+m24-desktop/lesson_07	check	pass	ok	8bad6aa21211355a	81424ffa5cbeeab5	683a0c6ce293676c				-			-
+m24-desktop/lesson_08	check	pass	ok	affe3e5e191b081c	46cc02b1edb0a752	b8ca692779e456e6				-			-
+m24-desktop/exam	check	pass	ok	36f1e85b1a66bb93	d899eb352118a45d	66470edb571fa065				-			-
+module	m24-desktop	ok	155a4f6f81a8059f	
+m25-data/lesson_01	check	pass	ok	e479da852d4da39f	59a88050b7870c85	f53b8947e2c6b1db				-			-
+m25-data/lesson_02	check	pass	ok	531e5588f4857a73	1e1c4dd8f64e96a7	45a1d4631ecc90f1				-			-
+m25-data/lesson_03	check	pass	ok	2351545260a7dfb8	5dbbf4fe50d1c069	b16f7d102a6ec926				-			-
+m25-data/lesson_04	check	pass	ok	9e1b998a367b43d9	3ee3fee3277ff240	260f1464d196c1ca				-			-
+m25-data/lesson_05	check	pass	ok	7e0562f55714f6e2	bc79a9ab0fddc86a	f623b32ade567991				-			-
+m25-data/lesson_06	check	pass	ok	1077b6d2bdb6a5c4	2e4523a4723405d1	84e03c782ff4ca91				-			-
+m25-data/lesson_07	check	pass	ok	587bde409ce75ac2	82410a20432b79d5	fac7b456c333fd1b				-			-
+m25-data/exam	check	pass	ok	a9e69755df09f2c0	45dc9efd6e136fd0	cfb784ba93d763ac				-			-
+module	m25-data	ok	b32b5c60ce4a65e9	
+m26-capstone/lesson_01	no	none	none	-	-	-	нет файлов задач			-			-
+m26-capstone/lesson_02	no	none	none	-	-	-	нет файлов задач			-			-
+m26-capstone/lesson_03	no	none	none	-	-	-	нет файлов задач			-			-
+m26-capstone/lesson_04	no	none	none	-	-	-	нет файлов задач			-			-
+m26-capstone/exam	check	pass	ok	9985a3a71ce758bf	50dd038638b8c576	09cefbc64a99d1af				-			-
+module	m26-capstone	ok	93e646c6d4a20046	

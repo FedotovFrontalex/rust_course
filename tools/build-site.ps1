@@ -13,7 +13,8 @@
 
     С -Public собирается публичная версия: без служебных страниц (PROGRESS.md и AUTHORING.md),
     без счёта написанных уроков и без отсылок к папкам курса — где лежат задачи, тесты и решения.
-    Читатель публичного сайта работает с текстом уроков, файлы курса ему недоступны.
+    Читатель публичного сайта получает задачи на странице урока и в архиве модуля;
+    папки курса ему недоступны.
     Так собирает .github/workflows/pages.yml.
 
     В публичной версии скрипт добавляет на каждую страницу описание и канонический адрес
@@ -21,7 +22,7 @@
     содержимое файлов site\head-extra.html и site\counter.html, если они есть.
 
     Файлы в site\src, кроме intro.md, при каждом запуске создаются заново — править их не нужно.
-    Исходники сайта: site\book.toml, site\custom.css, site\src\intro.md.
+    Исходники сайта: site\book.toml, site\custom.css, site\course.js, site\src\intro.md.
 
     Что скрипт меняет в тексте копий (сами файлы курса не трогает):
       - выделения «> **Совет.** …» превращает в цветные блоки;
@@ -34,6 +35,18 @@
     описано у $courseFolder). Абзац без первого предложения уходит целиком: без него остальное
     повисает. Отдельные абзацы, где отсылка нужна для постановки задачи, переформулируются —
     список $publicRewrite. Сами уроки при этом не меняются.
+
+    Что скрипт добавляет от себя (в обеих версиях, если не сказано иное):
+      - в раздел практики урока и экзамена — заготовку задач; у уроков из site\practice-check.txt
+        к ней подключаются тесты и кнопка «Проверить» (код уходит на Rust Playground),
+        проверенные эталонные решения встают под спойлер после каждой задачи;
+      - ответы на тест урока и ответы к экзамену — на одной странице с вопросами, скрыты
+        до прохождения теста (открывает site\course.js); страница ответов к экзамену
+        в публичной версии превращается в заметку-переход;
+      - оценку времени урока в шапке («≈ 40 минут») и блоки «Если застряли» на страницах
+        модулей — из одноимённых строк плана в README.md;
+      - архивы задач (заготовки и тесты без решений) в site\src\downloads — по одному на модуль
+        и на весь курс; только для модулей, чьи решения проверены (tools\practice-check.py).
 #>
 param(
     [switch]$Serve,
@@ -510,6 +523,581 @@ function Convert-Page($text, $pageDir) {
 }
 
 
+# --- 4a. Практика: что проверяется в браузере и чьи решения проверены ----------------
+
+# site\practice-check.txt составляет tools\practice-check.py. Для каждого урока и экзамена
+# там сказано, собирается ли «заготовка + тесты» одной программой (ею сайт отвечает на Rust
+# Playground) и проходят ли тесты эталонного решения в крейте практики. Кнопка «Проверить»
+# ставится только при первой проверке, решение показывается только при второй. Строка
+# «module» говорит, собирается ли крейт модуля с одними заготовками: тогда его архив задач
+# выдаётся читателю.
+$practiceOf = @{}      # «m01-basics/lesson_01» → @{ Browser; Solution; Stub; Hashes }
+$kitOf = @{}           # папка модуля → @{ Build; Hash }
+$blockersOf = @{}      # папка модуля → уроки, чья заготовка не компилируется до решения задачи
+$blockersByDesign = @{}  # папка модуля → решения таких уроков проходят тесты, то есть это замысел, а не ошибка
+$hasCheck = @{}         # папка модуля → хотя бы один урок проверяется кнопкой «Проверить»
+$manifestPath = Join-Path $site 'practice-check.txt'
+if (Test-Path $manifestPath) {
+    foreach ($line in [System.IO.File]::ReadAllLines($manifestPath)) {
+        $f = $line -split "`t"
+        if ($f.Count -lt 4) { continue }
+        if ($f[0] -eq 'module') { $kitOf[$f[1]] = @{ Build = $f[2]; Hash = $f[3]; Note = $f[4] } }
+        else {
+            $practiceOf[$f[0]] = @{ Browser = $f[1]; Solution = $f[2]; Hashes = @($f[4], $f[5], $f[6]) }
+            if ($f.Count -ge 14 -and ($f[8] -ne '' -or $f[11] -ne '')) {
+                # Другие файлы урока: заготовка и (или) решение лежат вне стандартных файлов —
+                # путь от папки practice, признак элементов «/// Задача N …» и суммы файлов.
+                $practiceOf[$f[0]].Extra = @{ Stub = $f[8]; StubMarker = $f[9]; Sol = $f[11]; SolMarker = $f[12]; Hashes = @($f[10], $f[13]) }
+            }
+            if ($f[3] -eq 'error') {
+                $module = $f[0].Split('/')[0]
+                if (-not $blockersOf.ContainsKey($module)) {
+                    $blockersOf[$module] = New-Object System.Collections.Generic.List[string]
+                    $blockersByDesign[$module] = $true
+                }
+                $blockersOf[$module].Add($f[0])
+                if ($f[2] -ne 'pass') { $blockersByDesign[$module] = $false }
+            }
+            if ($f[1] -eq 'check') { $hasCheck[$f[0].Split('/')[0]] = $true }
+        }
+    }
+}
+
+# Номер материала «m09-advanced-traits/lesson_03» → «9.3»; экзамен → «практических задач экзамена».
+function Get-MaterialLabel($key) {
+    if ($key -match '/exam$') { return 'практических задач экзамена' }
+    # Скобки вокруг приведения обязательны: без них к Int32 приводится вся сумма.
+    if ($key -match '^m(\d+)-[^/]+/lesson_(\d+)$') { return ([int]$Matches[1]).ToString() + '.' + ([int]$Matches[2]).ToString() }
+    return $key
+}
+
+# Блок для модуля без архива задач. Если заготовки отдельных уроков не компилируются, пока
+# их задачи не решены (и эталонные решения при этом проходят), так и говорится; иначе —
+# честное «архив не собирается». Публикуется вместо ссылки на архив.
+function New-NoKitNote($dir) {
+    # Строки собираются по одной: оператор -f внутри списка элементов массива
+    # применяется ко всему массиву, и блок склеивается в одну строку.
+    if (-not $blockersOf.ContainsKey($dir) -or -not $blockersByDesign[$dir]) {
+        $plain = '> **Архив задач этого модуля не собирается.** {0}' -f (Get-NoKitHow $dir)
+        return @('', '> [!NOTE]', $plain)
+    }
+    $names = @($blockersOf[$dir] | ForEach-Object { Get-MaterialLabel $_ })
+    $list = $names -join ', '
+    if ($names.Count -gt 1) {
+        $cut = $list.LastIndexOf(', ')
+        $list = $list.Substring(0, $cut) + ' и' + $list.Substring($cut + 1)
+    }
+    $note = ('> **Задачи этого модуля — на страницах уроков.** Заготовки уроков {0} не компилируются, пока эти задачи не решены, ' +
+        'поэтому весь крейт модуля собирается только после них. {1}') -f $list, (Get-NoKitHow $dir)
+    return @('', '> [!NOTE]', $note)
+}
+
+# Как читатель проверяет задачи модуля без архива: кнопкой на странице или в своём крейте.
+function Get-NoKitHow($dir) {
+    if ($hasCheck.ContainsKey($dir) -and $hasCheck[$dir]) {
+        return 'Задачи, у которых есть кнопка «Проверить», проверяйте ею на странице урока.'
+    }
+    return 'Заготовка и тесты — на странице урока: перенесите их в свой крейт.'
+}
+
+# Где лежат задачи скачанного архива: папка practice модуля или папка нужного урока
+# (модуль с раскладкой по урокам — «split» в таблице практики).
+function Get-KitWhere($dir, $kind) {
+    if ($kitOf[$dir].Build -eq 'split') {
+        # Раскладка по урокам: папка экзамена называется так же, как страница экзамена.
+        if ($kind -eq 'exam') { return 'папку `exam`' }
+        return 'папку нужного урока'
+    }
+    return 'папку `practice`'
+}
+
+# Уроки раскладки по урокам, чья папка не собирается, пока не написаны их заготовки.
+function Get-KitCaveat($dir) {
+    $note = $kitOf[$dir].Note
+    if ($kitOf[$dir].Build -ne 'split' -or $note -notmatch 'не собираются до решения: (.+)$') { return '' }
+    $caveat = ' Не собираются, пока не написаны заготовки: папки {0}.' -f $Matches[1]
+    return $caveat
+}
+
+# Элементы другого файла урока (крейта процедурных макросов), помеченные «/// Задача N <признак>»:
+# номер задачи → код, а отдельно — общие строки до первого маркера (импорты).
+function Get-MarkedParts($path, $marker) {
+    $parts = @{}
+    $header = New-Object System.Collections.Generic.List[string]
+    $current = 0
+    $seen = $false
+    foreach ($line in ((Get-SiteCode $path).TrimEnd("`n") -split "`n")) {
+        if ($line -match '^/// Задача (\d+)') {
+            $seen = $true
+            $current = 0
+            if ($line.Contains($marker)) {
+                $current = [int]$Matches[1]
+                $parts[$current] = New-Object System.Collections.Generic.List[string]
+            }
+        }
+        if ($current -gt 0) { $parts[$current].Add($line) }
+        elseif (-not $seen -and $line.Trim() -ne '') { $header.Add($line) }
+    }
+    foreach ($n in @($parts.Keys)) {
+        while ($parts[$n].Count -gt 0 -and $parts[$n][$parts[$n].Count - 1].Trim() -eq '') { $parts[$n].RemoveAt($parts[$n].Count - 1) }
+    }
+    return @{ Header = ($header -join "`n"); Parts = $parts }
+}
+
+function Get-StringHash($text) {
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        return ([System.BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($text))).Replace('-', '').ToLower()).Substring(0, 16)
+    }
+    finally { $sha.Dispose() }
+}
+
+# Контрольная сумма текста файла без перевода строк CRLF — как в функции text_hash
+# инструмента practice-check.py: так сумма не зависит от настроек Git.
+function Get-TextHash($path) {
+    if (-not (Test-Path -LiteralPath $path)) { return '-' }
+    return (Get-StringHash ([System.Text.Encoding]::UTF8.GetString([System.IO.File]::ReadAllBytes($path)).Replace("`r`n", "`n")))
+}
+
+# Файлы архива задач модуля: папка practice без решений и служебных папок.
+function Get-KitFiles($module) {
+    return @(Get-ChildItem (Join-Path $module 'practice') -Recurse -File | Where-Object {
+        $_.FullName -notmatch '\\target\\|\\src\\solutions\\|\\src\\solutions\.rs$|\\\.git\\'
+    })
+}
+
+# Сумма всех файлов архива — как в функции kit_digest инструмента: суммы отдельных
+# файлов сортируются как строки, поэтому порядок не зависит от локали.
+function Get-KitHash($module) {
+    $parts = @((Get-KitFiles $module) | ForEach-Object {
+        Get-StringHash ($_.FullName.Substring($module.Length + 1).Replace('\', '/') + [char]0 +
+            [System.Text.Encoding]::UTF8.GetString([System.IO.File]::ReadAllBytes($_.FullName)).Replace("`r`n", "`n"))
+    })
+    [Array]::Sort($parts, [System.StringComparer]::Ordinal)
+    return (Get-StringHash ($parts -join "`n"))
+}
+
+# Строка манифеста действует, пока файлы задач не изменились: суммы сверяются при каждой сборке.
+function Get-Practice($key, $paths) {
+    if (-not $practiceOf.ContainsKey($key)) { return $null }
+    $row = $practiceOf[$key]
+    for ($i = 0; $i -lt 3; $i++) {
+        if ((Get-TextHash $paths[$i]) -ne $row.Hashes[$i]) {
+            Write-Host "Задачи изменены после проверки: $key — запустите python tools\practice-check.py"
+            return $null
+        }
+    }
+    return $row
+}
+
+# Архив задач модуля выдаётся, когда крейт с заготовками собирается и не изменился с проверки.
+$kitReady = @{}   # папка модуля → результат проверки (сумма считается один раз)
+function Test-KitReady($book) {
+    if ($kitReady.ContainsKey($book.Dir)) { return $kitReady[$book.Dir] }
+    $ready = $false
+    if ($kitOf.ContainsKey($book.Dir)) {
+        $module = Join-Path $root $book.Dir
+        if ((Test-Path (Join-Path $module 'practice\Cargo.toml')) -and (Get-KitHash $module) -eq $kitOf[$book.Dir].Hash) {
+            $ready = ($kitOf[$book.Dir].Build -eq 'ok' -or $kitOf[$book.Dir].Build -eq 'split')
+        }
+        else {
+            Write-Host "Задачи модуля изменены после проверки: $($book.Dir) — запустите python tools\practice-check.py"
+        }
+    }
+    $kitReady[$book.Dir] = $ready
+    return $ready
+}
+
+# Код файла практики для показа на сайте: без шапки `//!` (в ней сказано, как запускать
+# тесты из папки курса) и без хвоста с подключением файлов тестов — таких подключений
+# может быть несколько подряд (тесты и тесты со звёздочкой). Та же подготовка —
+# в функциях strip_header и strip_tail инструмента practice-check.py.
+function Get-SiteCode($path) {
+    $lines = @([System.IO.File]::ReadAllText($path) -replace "`r`n", "`n" | ForEach-Object { $_.TrimEnd("`n") -split "`n" })
+    while ($lines.Count -gt 0) {
+        $i = $lines.Count - 1
+        while ($i -ge 0 -and $lines[$i].Trim() -eq '') { $i-- }
+        if ($i -lt 0 -or $lines[$i] -notmatch '^\s*(pub(\([a-z]+\))? )?mod \w+;\s*$') { break }
+        $i--
+        if ($i -lt 0 -or $lines[$i] -notmatch '^\s*#\[path\s*=\s*"[^"]*\.rs"\]\s*;?\s*$') { break }
+        $i--
+        while ($i -ge 0 -and $lines[$i] -match '^\s*#\[cfg\(.*\)\]\s*$') { $i-- }
+        if ($i -lt 0) { $lines = @() } else { $lines = @($lines[0..$i]) }
+    }
+    $j = 0
+    while ($j -lt $lines.Count -and $lines[$j].StartsWith('//!')) { $j++ }
+    if ($j -ge $lines.Count) { return '' }
+    return ((@($lines[$j..($lines.Count - 1)]) -join "`n").Trim() + "`n")
+}
+
+# Эталонные решения, разбитые по задачам: номер задачи → код от комментария «/// Задача N»
+# (встречается и «// Задача N») до следующего такого комментария.
+function Get-SolutionParts($path) {
+    $parts = @{}
+    $current = 0
+    foreach ($line in ((Get-SiteCode $path).TrimEnd("`n") -split "`n")) {
+        if ($line -match '^//[/!]? Задача (\d+)\b') {
+            $current = [int]$Matches[1]
+            $parts[$current] = New-Object System.Collections.Generic.List[string]
+        }
+        if ($current -gt 0) { $parts[$current].Add($line) }
+    }
+    foreach ($n in @($parts.Keys)) {
+        while ($parts[$n].Count -gt 0 -and $parts[$n][$parts[$n].Count - 1].Trim() -eq '') { $parts[$n].RemoveAt($parts[$n].Count - 1) }
+    }
+    return $parts
+}
+
+# Статичный блок кода: без кнопки запуска mdBook — решения и заготовки без кнопки
+# «Проверить» зависят от крейтов, которых нет на Rust Playground.
+function Add-CodeBlock($list, $code) {
+    $list.Add('```rust,ignore')
+    foreach ($line in ($code.TrimEnd("`n") -split "`n")) { $list.Add($line) }
+    $list.Add('```')
+}
+
+# Решение одной задачи — под спойлером.
+function New-SolutionBlock($title, $code) {
+    $block = New-Object System.Collections.Generic.List[string]
+    $block.Add('')
+    $block.Add('<details class="rc-solution">')
+    $block.Add("<summary>$title</summary>")
+    $block.Add('')
+    Add-CodeBlock $block $code
+    $block.Add('')
+    $block.Add('</details>')
+    # Пустая строка после блока: иначе следующий заголовок задачи становится частью HTML-блока.
+    $block.Add('')
+    return $block
+}
+
+# В раздел «Практика» урока (у экзамена — «Практические задачи») добавляются заготовка,
+# с которой начинается решение, и решения под спойлером; в публичной версии — ещё ссылка
+# на архив задач модуля. Обрабатывается уже преобразованный текст страницы.
+function Add-Practice($text, $page, $book) {
+    if ($page.Kind -ne 'lesson' -and $page.Kind -ne 'exam') { return $text }
+
+    if ($page.Kind -eq 'lesson' -and $page.Text -match '(?m)^## Практика\b') {
+        # Оценка времени урока — по объёму текста, задач и вопросов теста.
+        $words = [regex]::Matches($page.Text, '\S+').Count
+        $tasks = [regex]::Matches($page.Text, '(?m)^### Задача \d+').Count
+        # Вопросы считаются только в разделе «Тест»: в ответах те же номера.
+        $quiz = [regex]::Match($page.Text, '(?ms)^## Тест\b.*?(?=<details>|^## |\z)').Value
+        $questions = [regex]::Matches($quiz, '(?m)^\*\*\d+\.\*\* ').Count
+        $minutes = [math]::Ceiling(($words / 170 + $tasks * 6 + $questions * 1.5) / 5) * 5
+        $text = [regex]::Replace($text, '(?m)^(\*\*Модуль:\*\* .*· \*\*Урок \d+ из \d+\*\*)(  )$',
+            ('${1} · **Время:** ≈ ' + $minutes + ' минут${2}'), 1)
+    }
+
+    $name = 'exam'
+    if ($page.Kind -eq 'lesson') { $name = 'lesson_' + $page.File.BaseName.Substring(0, 2) }
+    $module = Join-Path $root $book.Dir
+    $paths = @((Join-Path $module "practice\src\$name.rs"), (Join-Path $module "practice\src\${name}_tests.rs"),
+        (Join-Path $module "practice\src\solutions\$name.rs"))
+    $row = Get-Practice "$($book.Dir)/$name" $paths
+    if ($null -eq $row) { return $text }
+    # Задачи урока могут лежать не в файле урока (дипломный модуль): тогда на странице
+    # остаётся только ссылка на архив модуля.
+    $noStub = -not (Test-Path $paths[0])
+    if ($noStub -and -not (Test-Path (Join-Path $src "downloads\$($book.Dir)-practice.zip"))) { return $text }
+
+    $checkable = (-not $noStub -and $row.Browser -eq 'check')
+    $solved = (-not $noStub -and $row.Solution -eq 'pass')
+    # Код заготовки без служебных строк; у урока с работой в другом крейте он пуст.
+    $stubCode = ''
+    if (-not $noStub) { $stubCode = (Get-SiteCode $paths[0]).Trim() }
+    # Заготовка и (или) решение урока лежат в другом файле практики (крейте процедурных
+    # макросов): таблица называет файл и признак элементов этого урока.
+    $extraStub = ''
+    $extraStubNumbers = @()
+    $extraParts = @{}
+    if ($row.ContainsKey('Extra')) {
+        $extra = $row.Extra
+        $i = 0
+        foreach ($rel in @($extra.Stub, $extra.Sol)) {
+            if ($rel -ne '' -and (Get-TextHash (Join-Path $module "practice\$rel")) -ne $extra.Hashes[$i]) {
+                Write-Host "Задачи изменены после проверки: $($book.Dir)/$name ($rel) — запустите python tools\practice-check.py"
+            }
+            $i++
+        }
+        if ($extra.Stub -ne '') {
+            $marked = Get-MarkedParts (Join-Path $module "practice\$($extra.Stub)") $extra.StubMarker
+            $extraStubNumbers = @($marked.Parts.Keys | Sort-Object)
+            $lines = New-Object System.Collections.Generic.List[string]
+            if ($marked.Header -ne '') { $lines.Add($marked.Header); $lines.Add('') }
+            foreach ($n in $extraStubNumbers) {
+                foreach ($l in $marked.Parts[$n]) { $lines.Add($l) }
+                $lines.Add('')
+            }
+            $extraStub = ($lines -join "`n").Trim()
+        }
+        if ($solved -and $extra.Sol -ne '') {
+            $extraParts = (Get-MarkedParts (Join-Path $module "practice\$($extra.Sol)") $extra.SolMarker).Parts
+        }
+        # Стандартной заготовки нет — код другого файла и есть заготовка урока.
+        if ($stubCode -eq '' -and $extraStub -ne '') { $stubCode = $extraStub; $extraStub = '' }
+    }
+    $starter = New-Object System.Collections.Generic.List[string]
+    $starter.Add('')
+    if ($checkable) {
+        $starter.Add('**Заготовка задач.** Вписывайте решение вместо `todo!()` прямо в этом блоке и нажимайте «Проверить» над кодом (или `Ctrl`+`Enter`): тесты урока выполнятся на сервере Rust Playground.')
+    }
+    elseif ($stubCode -ne '') {
+        $starter.Add('**Заготовка задач.** Код, с которого начинается решение.')
+    }
+    $starter.Add('')
+    if ($checkable) {
+        # Тесты лежат рядом с блоком в скрытом элементе — их добавляет к коду site\course.js.
+        $starter.Add('<script type="text/plain" class="rc-tests">')
+        foreach ($line in ([System.IO.File]::ReadAllText($paths[1]) -replace "`r`n", "`n" -split "`n")) { $starter.Add($line) }
+        $starter.Add('</script>')
+        $starter.Add('')
+        $starter.Add('```rust,editable,check')
+        foreach ($line in ((Get-SiteCode $paths[0]).TrimEnd("`n") -split "`n")) { $starter.Add($line) }
+        $starter.Add('```')
+    }
+    elseif ($stubCode -ne '') {
+        Add-CodeBlock $starter $stubCode
+    }
+    # Нет ни кнопки, ни архива модуля — тесты показывают свёрнутым блоком: читатель унесёт их в свой крейт.
+    if (-not $checkable -and $Public -and -not (Test-Path (Join-Path $src "downloads\$($book.Dir)-practice.zip")) -and (Test-Path $paths[1])) {
+        $starter.Add('')
+        $starter.Add('<details class="rc-lesson-tests">')
+        $starter.Add('<summary>Тесты к задачам</summary>')
+        $starter.Add('')
+        Add-CodeBlock $starter (Get-SiteCode $paths[1])
+        $starter.Add('')
+        $starter.Add('</details>')
+        $starter.Add('')
+    }
+    # Вторая заготовка — задачи того же урока в другом крейте (например, функциях крейта
+    # процедурных макросов): статичным блоком рядом с проверяемой.
+    if ($extraStub -ne '') {
+        $second = '**Заготовка задач {0}.** Код, с которого начинается решение.' -f ($extraStubNumbers -join ', ')
+        $starter.Add($second)
+        $starter.Add('')
+        Add-CodeBlock $starter $extraStub
+    }
+
+    $callout = New-Object System.Collections.Generic.List[string]
+    if ($Public -and (Test-Path (Join-Path $src "downloads\$($book.Dir)-practice.zip"))) {
+        $link = '[архив задач модуля](../downloads/' + $book.Dir + '-practice.zip)'
+        if (Test-Path (Join-Path $src 'downloads\rust-course-practice.zip')) { $link += ' или [всего курса](../downloads/rust-course-practice.zip)' }
+        $callout.Add('')
+        $callout.Add('> [!TIP]')
+        # Форматная строка собирается отдельно: внутри списка аргументов метода запятая
+        # разделяла бы аргументы Add, а не оператора -f.
+        $tip = ('> **Задачи на своём компьютере.** Скачайте {0}, распакуйте и откройте {1}: ' +
+            'команда `cargo test {2}` проверит эти задачи.' + (Get-KitCaveat $book.Dir)) -f $link, (Get-KitWhere $book.Dir $page.Kind), $name
+        $callout.Add($tip)
+    }
+    elseif ($Public) {
+        $callout.AddRange([string[]](New-NoKitNote $book.Dir))
+    }
+
+    $parts = @{}
+    if ($solved) { $parts = Get-SolutionParts $paths[2] }
+    foreach ($n in @($extraParts.Keys)) { if (-not $parts.ContainsKey($n)) { $parts[$n] = $extraParts[$n] } }
+    $solution = ''
+    if ($solved) { $solution = (Get-SiteCode $paths[2]).Trim() }
+    # Общего спойлера хватает не всем задачам — решения из другого файла урока уходят туда же.
+    if ($solved -and $extraParts.Count -gt 0) {
+        foreach ($n in @($extraParts.Keys | Sort-Object)) {
+            $solution = ($solution + "`n`n" + ($extraParts[$n] -join "`n")).Trim()
+        }
+    }
+
+    $out = New-Object System.Collections.Generic.List[string]
+    $inSection = $false     # внутри раздела практики
+    $task = @{ Number = 0 } # номер задачи, чей раздел ещё открыт
+    $starterDone = $false
+    $calloutDone = ($callout.Count -eq 0)
+    $fence = ''
+
+    # Решение задачи встаёт перед следующим заголовком; когда разбиение по задачам
+    # неполное, всё решение уходит в конец раздела. Номер задачи лежит в таблице:
+    # блок сценария меняет сам объект, а не переменную вокруг него.
+    $closeTask = {
+        if ($task.Number -gt 0 -and $perTask -and $parts.ContainsKey($task.Number)) {
+            $out.AddRange([string[]](New-SolutionBlock "Решение задачи $($task.Number)" ($parts[$task.Number] -join "`n")))
+        }
+        $task.Number = 0
+    }
+
+    # Сначала — список задач раздела: по нему видно, всем ли задачам хватает своей части решения.
+    $sectionPattern = '(?ms)^## Практика\b.*?(?=^## |\z)'
+    $taskPattern = '(?m)^### Задача (\d+)\b'
+    if ($page.Kind -eq 'exam') {
+        $sectionPattern = '(?ms)^## Практические задачи\b.*?(?=^## |\z)'
+        $taskPattern = '(?m)^\*\*Задача (\d+)\b'
+    }
+    $match = [regex]::Match($text, $sectionPattern)
+    if (-not $match.Success) { return $text }
+    $taskNumbers = @([regex]::Matches($match.Value, $taskPattern) | ForEach-Object { [int]$_.Groups[1].Value })
+    $perTask = ($solved -and $taskNumbers.Count -gt 0)
+    foreach ($n in $taskNumbers) { if (-not $parts.ContainsKey($n)) { $perTask = $false } }
+
+    foreach ($line in ($text -split "`n")) {
+        if ($fence -ne '') {
+            if ($line -match ('^\s*' + [regex]::Escape($fence.Substring(0, 1)) + '{' + $fence.Length + ',}\s*$')) { $fence = '' }
+            $out.Add($line)
+            continue
+        }
+        if ($line -match '^\s*(`{3,}|~{3,})') { $fence = $Matches[1]; $out.Add($line); continue }
+        if ($line -match '^## ') {
+            if ($inSection) {
+                & $closeTask
+                if ($solved -and -not $perTask) { $out.AddRange([string[]](New-SolutionBlock 'Решение задач' $solution)) }
+            }
+            $inSection = (($page.Kind -eq 'lesson' -and $line -match '^## Практика\b') -or ($page.Kind -eq 'exam' -and $line -match '^## Практические задачи\b'))
+            $out.Add($line)
+            continue
+        }
+        if ($inSection) {
+            if (-not $calloutDone) { $calloutDone = $true; $out.AddRange($callout) }
+            if ($line -match $taskPattern) {
+                if (-not $starterDone) { $starterDone = $true; if (-not $noStub) { $out.AddRange($starter) } }
+                $number = [int]$Matches[1]
+                & $closeTask
+                $task.Number = $number
+            }
+            elseif ($line -match '^#{3,6} ') { & $closeTask }
+        }
+        $out.Add($line)
+    }
+    if ($inSection) {
+        & $closeTask
+        if ($solved -and -not $perTask) { $out.AddRange([string[]](New-SolutionBlock 'Решение задач' $solution)) }
+    }
+    $result = $out -join "`n"
+    if ($page.Kind -eq 'exam' -and $solved) {
+        # Решения задач экзамена скрыты, пока не проверены ответы (открывает site\course.js).
+        $result = $result.Replace('<details class="rc-solution">', '<details class="rc-solution" hidden>')
+        $result = $result.Replace('Ключ с пояснениями откроется на этой странице',
+            'Ключ с пояснениями и решения практических задач откроются на этой странице')
+    }
+    return $result
+}
+
+# Ответы на тест остаются на месте, но скрыты до прохождения теста (site\course.js).
+# В уроках `<details>` и `<summary>` стоят как на одной строке, так и на разных.
+function Add-QuizLock($text) {
+    $locked = [regex]::Replace($text, '(?m)^<details>(\s*<summary>Ответы на тест</summary>)', '<details class="rc-answers" hidden>$1')
+    if ($locked -notmatch '<details class="rc-answers" hidden>') {
+        Write-Host "Внимание: блок «Ответы на тест» не найден — ответы останутся открытыми."
+    }
+    return $locked
+}
+
+# Ответы к экзамену встают на страницу экзамена — тем же блоком, что открывается после теста.
+# Заголовок и шапка страницы ответов пропускаются, заголовки разделов становятся строками:
+# в оглавлении страницы ответов быть не должно.
+function New-AnswersBlock($text) {
+    $lines = $text -split "`n"
+    $out = New-Object System.Collections.Generic.List[string]
+    $out.Add('<div class="rc-answers" hidden>')
+    $out.Add('')
+    $i = 0
+    while ($i -lt $lines.Count -and -not $lines[$i].StartsWith('# ')) { $i++ }
+    $i++
+    while ($i -lt $lines.Count -and $lines[$i].Trim() -eq '') { $i++ }
+    while ($i -lt $lines.Count -and $lines[$i].Trim() -ne '') { $i++ }
+    for (; $i -lt $lines.Count; $i++) {
+        $line = $lines[$i]
+        if ($line -match '^#{2,6} (.+)$') { $out.Add(''); $out.Add('**' + $Matches[1] + '**'); $out.Add(''); continue }
+        $out.Add($line)
+    }
+    while ($out.Count -gt 2 -and $out[$out.Count - 1].Trim() -eq '') { $out.RemoveAt($out.Count - 1) }
+    $out.Add('')
+    $out.Add('</div>')
+    return ($out -join "`n")
+}
+
+# --- 4b. Архивы задач ------------------------------------------------------------
+
+# Папка practice каждого модуля без решений (src/solutions) и без служебных папок —
+# в архив: mNN-slug/mNN-slug/practice/…, чтобы пути из уроков оставались верными.
+# Отдаются только модули с проверенными решениями. Элемент архива — либо файл (Path),
+# либо готовый текст (Text): так внутрь попадает переписанный lib.rs раскладки по урокам.
+function Add-ZipEntry($zip, $item) {
+    if ($item.ContainsKey('Path')) {
+        [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $item.Path, $item.Entry, 'Optimal')
+        return
+    }
+    $entry = $zip.CreateEntry($item.Entry)
+    $writer = New-Object System.IO.StreamWriter($entry.Open(), (New-Object System.Text.UTF8Encoding($false)))
+    try { $writer.Write($item.Text) } finally { $writer.Dispose() }
+}
+
+function Get-KitItems($module) {
+    $items = New-Object System.Collections.Generic.List[object]
+    foreach ($file in (Get-KitFiles $module)) {
+        $items.Add(@{ Path = $file.FullName; Entry = $file.FullName.Substring($root.Length + 1).Replace('\', '/') })
+    }
+    return $items
+}
+
+# Раскладка по урокам («split» в таблице практики): весь крейт с заготовками не собирается,
+# потому что заготовки одних уроков мешают другим. Каждому уроку — своя папка с крейтом,
+# где объявлен только он; общее для всех (манифест, крейт процедурных макросов) повторяется.
+# Так же раскладывает копию функция split_copy инструмента practice-check.py.
+function Get-SplitKit($module, $book) {
+    $items = New-Object System.Collections.Generic.List[object]
+    $base = Join-Path $module 'practice'
+    $moduleLine = '^\s*(pub(\([a-z]+\))? )?mod (exam|lesson_\d\d);\s*$'
+    $names = @($practiceOf.Keys | Where-Object { $_.StartsWith("$($book.Dir)/") } | ForEach-Object { $_.Split('/')[1] } | Sort-Object)
+    foreach ($name in $names) {
+        foreach ($file in (Get-KitFiles $module)) {
+            $rel = $file.FullName.Substring($base.Length + 1).Replace('\', '/')
+            $parts = $rel.Split('/')
+            $stem = [System.IO.Path]::GetFileNameWithoutExtension($rel)
+            $shared = $parts[0] -eq 'Cargo.toml' -or $parts[0] -eq 'Cargo.lock' -or $parts[0] -eq 'derive'
+            $own = ($parts[0] -eq 'src' -and $parts[-1] -eq 'lib.rs') -or $stem.StartsWith($name) -or ($parts[0] -eq 'tests' -and $parts.Count -gt 2)
+            if (-not ($shared -or $own)) { continue }
+            $entry = "$($book.Dir)/$name/$rel"
+            if ($parts[0] -eq 'src' -and $parts[-1] -eq 'lib.rs') {
+                $kept = @([System.IO.File]::ReadAllLines($file.FullName) | Where-Object { $_ -notmatch $moduleLine -or $_.EndsWith("mod $name;") })
+                $items.Add(@{ Entry = $entry; Text = (($kept -join "`n").TrimEnd() + "`n") })
+            }
+            else {
+                $items.Add(@{ Path = $file.FullName; Entry = $entry })
+            }
+        }
+    }
+    return $items
+}
+
+function New-PracticeKits {
+    $downloads = Join-Path $src 'downloads'
+    if (Test-Path $downloads) { Remove-Item $downloads -Recurse -Force }
+    New-Item -ItemType Directory -Force $downloads | Out-Null
+    Add-Type -AssemblyName System.IO.Compression
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $all = New-Object System.Collections.Generic.List[object]
+    foreach ($book in $books) {
+        if (-not (Test-KitReady $book)) { continue }
+        $items = Get-KitItems (Join-Path $root $book.Dir)
+        if ($kitOf[$book.Dir].Build -eq 'split') { $items = Get-SplitKit (Join-Path $root $book.Dir) $book }
+        $zip = [System.IO.Compression.ZipFile]::Open((Join-Path $downloads "$($book.Dir)-practice.zip"), 'Create')
+        try {
+            foreach ($item in $items) {
+                Add-ZipEntry $zip $item
+                $all.Add($item)
+            }
+        }
+        finally { $zip.Dispose() }
+    }
+    if ($all.Count -gt 0) {
+        $zip = [System.IO.Compression.ZipFile]::Open((Join-Path $downloads 'rust-course-practice.zip'), 'Create')
+        try {
+            foreach ($item in $all) { Add-ZipEntry $zip $item }
+        }
+        finally { $zip.Dispose() }
+    }
+    $count = @(Get-ChildItem $downloads -Filter '*-practice.zip').Count
+    Write-Host "Архивы задач: модулей с проверенными решениями — $count из $($books.Count)."
+}
+
 # Страница модуля: план из README, где написанные материалы стали ссылками.
 function New-ModulePage($book) {
     $byTitle = @{}
@@ -529,6 +1117,7 @@ function New-ModulePage($book) {
     $out = New-Object System.Collections.Generic.List[string]
     $out.Add("# $title")
     $out.Add('')
+    $stuck = $null
     $planned = 0
     if ($planOf.ContainsKey($book.Number)) {
         foreach ($line in $planOf[$book.Number]) {
@@ -546,15 +1135,23 @@ function New-ModulePage($book) {
                     if ($byTitle.ContainsKey($name)) { $line = "- [**$name**]($($byTitle[$name].File.Name))$rest" }
                     else { $line = "- **$name**$rest *(готовится)*" }
                 }
+                elseif ($name.TrimEnd(':') -eq 'Если застряли') {
+                    # Совет для трудного модуля — цветным блоком в конце страницы, а не пунктом плана.
+                    $stuck = '> [!TIP]' + "`n" + '> **Если застряли.**' + ($rest -replace '^[:：]\s*', '')
+                    continue
+                }
             }
             $out.Add($line)
         }
     }
     while ($out.Count -gt 2 -and $out[$out.Count - 1] -eq '') { $out.RemoveAt($out.Count - 1) }
     if ($exam) {
-        $line = "- **Экзамен:** [вопросы и задачи]($($exam.File.Name))"
-        if ($answers) { $line += ", [ответы]($($answers.File.Name))" }
-        $out.Add($line)
+        if ($Public) { $out.Add("- **Экзамен:** [вопросы, практические задачи и ответы]($($exam.File.Name))") }
+        else {
+            $line = "- **Экзамен:** [вопросы и задачи]($($exam.File.Name))"
+            if ($answers) { $line += ", [ответы]($($answers.File.Name))" }
+            $out.Add($line)
+        }
     }
     else {
         $out.Add('- **Экзамен:** вопросы и практические задачи *(готовится)*')
@@ -569,25 +1166,67 @@ function New-ModulePage($book) {
         $out.Add('')
         $out.Add('Задачи к урокам лежат в папке `practice` этого модуля. Как с ними работать — описано в разделе «Практика» каждого урока.')
     }
+    # Публичная версия: где взять задачи модуля для работы на своём компьютере.
+    if ($Public -and $written -gt 0 -and (Test-Path (Join-Path $src "downloads\$($book.Dir)-practice.zip"))) {
+        $out.Add('')
+        $out.Add('> [!TIP]')
+        $kitLine = "> **Задачи модуля — в архиве.** Скачайте [архив задач модуля](../downloads/$($book.Dir)-practice.zip) или [архив всего курса](../downloads/rust-course-practice.zip), распакуйте и откройте $(Get-KitWhere $book.Dir): команды ``cargo test …`` из уроков проверяют задачи в ней.$(Get-KitCaveat $book.Dir)"
+        $out.Add($kitLine)
+    }
+    elseif ($Public -and $written -gt 0) {
+        $out.AddRange([string[]](New-NoKitNote $book.Dir))
+    }
+    if ($stuck) { $out.Add(''); $out.Add($stuck) }
     $out.Add('')
     return ($out -join "`n")
 }
 
 # --- 5. Записать копии в site\src ---------------------------------------------
 
+New-PracticeKits
+
+# Страницы ответов к экзаменам, превращённые в заметку-переход: не для поисковиков.
+$stubPages = New-Object System.Collections.Generic.List[string]
 foreach ($book in $books) {
     $targetDir = Join-Path $src $book.Dir
     New-Item -ItemType Directory -Force $targetDir | Out-Null
+    # Ответы к экзамену показываются на странице экзамена — тем же блоком, что открывается после теста.
+    $answersText = $null
+    $examPage = $null
+    foreach ($page in $book.Pages) {
+        if ($page.Kind -eq 'exam') { $examPage = $page }
+        if ($page.Kind -eq 'answers') {
+            $answersText = $page.Text
+            if ($Public) { $answersText = Apply-PublicRewrite $answersText "$($book.Dir)/$($page.File.Name)" }
+            $answersText = Convert-Page $answersText $page.File.DirectoryName
+        }
+    }
     foreach ($page in $book.Pages) {
         $pageText = $page.Text
         if ($Public) { $pageText = Apply-PublicRewrite $pageText "$($book.Dir)/$($page.File.Name)" }
-        Write-Text (Join-Path $targetDir $page.File.Name) (Convert-Page $pageText $page.File.DirectoryName)
+        $pageText = Convert-Page $pageText $page.File.DirectoryName
+        if ($page.Kind -eq 'answers' -and $Public) {
+            $pageText = "# $($page.Title)`n`nОтветы и разбор практических задач — на странице [экзамена]($($examPage.File.Name)). Они открываются после того, как вы ответите на все вопросы экзамена."
+            $stubPages.Add("$($book.Dir)/exam-answers.html")
+        }
+        elseif ($page.Kind -ne 'answers') {
+            $pageText = Add-Practice $pageText $page $book
+            if ($page.Kind -eq 'lesson') { $pageText = Add-QuizLock $pageText }
+            if ($page.Kind -eq 'exam' -and $null -ne $answersText) {
+                $pageText = $pageText.TrimEnd() + "`n`n" + (New-AnswersBlock $answersText)
+            }
+        }
+        Write-Text (Join-Path $targetDir $page.File.Name) $pageText
     }
     Write-Text (Join-Path $targetDir 'index.md') (New-ModulePage $book)
 }
 foreach ($name in @($rootTexts.Keys)) {
     $rootText = $rootTexts[$name]
     if ($Public) { $rootText = Apply-PublicRewrite $rootText $name }
+    if ($name -eq 'program.md') {
+        # Раздел «Сайт курса» написан для читателей файла README; на самом сайте он ни о чём.
+        $rootText = [regex]::Replace($rootText, '(?ms)^## Сайт курса\n.*?(?=^## |\z)', '')
+    }
     Write-Text (Join-Path $src $name) (Convert-Page $rootText $root)
 }
 
@@ -601,7 +1240,7 @@ $menuOf = @{
 $lines = New-Object System.Collections.Generic.List[string]
 $lines.Add('# С чего начать')
 $lines.Add('')
-if ($hasIntro) { $lines.Add('- [Как пользоваться сайтом](intro.md)') }
+if ($hasIntro) { $lines.Add('- [Главная](intro.md)') }
 foreach ($name in 'program.md', 'PROGRESS.md', 'AUTHORING.md') {
     if ($rootTexts.ContainsKey($name)) { $lines.Add("- [$($menuOf[$name])]($name)") }
 }
@@ -620,6 +1259,8 @@ foreach ($book in $books) {
     if (-not $title) { $title = "Модуль $($book.Number)" }
     $lines.Add("- [$title]($($book.Dir)/index.md)")
     foreach ($page in $book.Pages) {
+        # В публичной версии страницы ответов нет в оглавлении: ответы — на странице экзамена.
+        if ($Public -and $page.Kind -eq 'answers') { continue }
         $lines.Add("    - [$($page.Menu)]($($book.Dir)/$($page.File.Name))")
         if ($page.Kind -eq 'lesson') { $lessonCount++ }
     }
@@ -723,7 +1364,7 @@ if ($siteUrl -ne '') {
     $programLine = [regex]::Match($rootTexts['program.md'], '(?m)^Программа курса: .+$')
     $describeOf['program'] = 'Программа курса «Rust: с нуля до профессионала».'
     if ($programLine.Success) { $describeOf['program'] = $programLine.Value.TrimEnd('.') + '.' }
-    $describeOf[''] = 'Как пользоваться сайтом курса «Rust: с нуля до профессионала»: оглавление, поиск, запуск примеров кода прямо на странице.'
+    $describeOf[''] = 'Rust: с нуля до профессионала — практический курс языка Rust для начинающих: уроки, задачи с автоматической проверкой, проекты и экзамены.'
     foreach ($book in $books) {
         $moduleTitle = $titleOf[$book.Number]
         if (-not $moduleTitle) { $moduleTitle = "Модуль $($book.Number)" }
@@ -773,7 +1414,8 @@ if ($siteUrl -ne '') {
         $key = $rel.Substring(0, $rel.Length - 5)
         if ($rel -eq 'index.html' -or $rel -eq 'intro.html') { $key = '' }
         $add = $headAdd
-        if ($noindexPages -contains $rel) {
+        # Страница ответов к экзамену в публичной версии — заметка-переход: поисковикам она не нужна.
+        if ($noindexPages -contains $rel -or $stubPages.Contains($rel)) {
             $add += "<meta name=`"robots`" content=`"noindex, follow`">`n"
         }
         else {
