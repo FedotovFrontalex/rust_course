@@ -659,10 +659,11 @@ function Get-TextHash($path) {
     return (Get-StringHash ([System.Text.Encoding]::UTF8.GetString([System.IO.File]::ReadAllBytes($path)).Replace("`r`n", "`n")))
 }
 
-# Файлы архива задач модуля: папка practice без решений и служебных папок.
+# Файлы архива задач модуля: папка practice без решений и служебных папок (target — сборка,
+# wip — сообщения компилятора, которые оставляет trybuild после запуска тестов урока).
 function Get-KitFiles($module) {
     return @(Get-ChildItem (Join-Path $module 'practice') -Recurse -File | Where-Object {
-        $_.FullName -notmatch '\\target\\|\\src\\solutions\\|\\src\\solutions\.rs$|\\\.git\\'
+        $_.FullName -notmatch '\\target\\|\\wip\\|\\src\\solutions\\|\\src\\solutions\.rs$|\\\.git\\'
     })
 }
 

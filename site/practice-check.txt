@@ -130,7 +130,7 @@ m14-macros/lesson_04	no	pass	ok	80f3ba58fa27224d	2d6f01b3c1ee4a74	4f56bc9dae5a9a
 m14-macros/lesson_05	no	pass	ok	13ac774ab0ba5185	57d002afbfef706e	dd17042ac784ec54		derive/src/tasks.rs	урока 14.5	91f57e7ec2442d24	derive/src/solutions.rs	урока 14.5	59d18fa725b6ca98
 m14-macros/lesson_06	check	pass	ok	e65dee4424a7c67d	b774c73eb74dc878	481e55631789963b		derive/src/tasks.rs	урока 14.6	91f57e7ec2442d24	derive/src/solutions.rs	урока 14.6	59d18fa725b6ca98
 m14-macros/exam	no	pass	error	b64be4e75eebcbed	9ba96feb89a180df	66b7e0626d9fb28c		derive/src/tasks.rs	экзамена	91f57e7ec2442d24	derive/src/solutions.rs	экзамена	59d18fa725b6ca98
-module	m14-macros	split	00be4c6956504fb4	не собираются до решения: 14.1, 14.2, экзамен
+module	m14-macros	split	41aa0f0faa739e21	не собираются до решения: 14.1, 14.2, экзамен
 m15-ecosystem/lesson_01	no	pass	ok	2a08cf1d3e4c9398	eaefa4ba515faf3a	967aa22528d0b1de				-			-
 m15-ecosystem/lesson_02	no	pass	ok	74185a7edb640228	37db7dd31eddde4d	4bb7b34064b37f87				-			-
 m15-ecosystem/lesson_03	no	pass	ok	137a7e9afba23de5	48932c0ee5c49432	6b04c9105b8fefdf				-			-
