@@ -1324,6 +1324,69 @@ finally {
     $ErrorActionPreference = 'Stop'
 }
 
+# --- 7a. Поиск по сайту (Pagefind) ----------------------------------------------
+# Встроенный поиск mdBook отключён (book.toml): его индекс — один файл около 20 МБ,
+# к тому же перестраиваемый заново в браузере читателя. Pagefind собирает индекс
+# при сборке и делит его на части: читатель подгружает только нужные. Индексируется
+# содержимое <main> страниц уроков и модулей; блоки кода, спойлеры решений и ответов,
+# скрытые тесты и служебные страницы (печать, оглавление, 404, копия главной) в индекс
+# не входят. Окно поиска открывает site\course.js.
+$pagefindVersion = '1.6.0'
+if ($code -eq 0 -and -not $Serve) {
+    $bookOut = Join-Path $site 'book'
+    $rxMain = New-Object System.Text.RegularExpressions.Regex('<main>')
+    foreach ($file in (Get-ChildItem $bookOut -Recurse -File -Filter '*.html')) {
+        $rel = $file.FullName.Substring($bookOut.Length).TrimStart('\', '/').Replace('\', '/')
+        $isContent = ($rel -match '^m\d\d-[^/]+/.+\.html$') -or $rel -eq 'intro.html' -or $rel -eq 'program.html'
+        if (-not $isContent) { continue }
+        $html = [System.IO.File]::ReadAllText($file.FullName)
+        if ($rxMain.IsMatch($html)) {
+            # Название результата поиска — текст первого <h1> внутри <main>. Без этой пометки
+            # Pagefind берёт первый <h1> страницы — название сайта в шапке, и все результаты
+            # называются одинаково. Пометка стоит на <main>: заголовок остаётся в индексе
+            # как обычный текст (он же служит подрезультатом — поэтому название урока,
+            # в котором есть слово запроса, встречается в результате дважды).
+            $mainAt = $html.IndexOf('<main>', [StringComparison]::Ordinal)
+            $h1At = $html.IndexOf('<h1', $mainAt, [StringComparison]::Ordinal)
+            $h1End = $html.IndexOf('</h1>', $h1At, [StringComparison]::Ordinal)
+            $meta = ''
+            if ($h1At -ge 0 -and $h1End -ge 0 -and $h1At -lt $html.IndexOf('</main>', $mainAt, [StringComparison]::Ordinal)) {
+                $title = [System.Net.WebUtility]::HtmlDecode([regex]::Replace($html.Substring($h1At, $h1End - $h1At), '<[^>]+>', '')).Trim()
+                # Страница программы собрана из README репозитория и начинается названием курса.
+                if ($rel -eq 'program.html') { $title = 'Программа курса' }
+                $title = $title.Replace('&', '&amp;').Replace('"', '&quot;').Replace('<', '&lt;').Replace('>', '&gt;')
+                $meta = ' data-pagefind-meta="title:' + $title + '"'
+            }
+            $html = $html.Insert($mainAt + 5, ' data-pagefind-body=""' + $meta)
+        }
+        $html = [regex]::Replace($html, '<pre(?=[ >])', '<pre data-pagefind-ignore')
+        $html = [regex]::Replace($html, '<details class="(rc-solution|rc-answers)', '<details data-pagefind-ignore class="$1')
+        $html = [regex]::Replace($html, '<script type="text/plain" class="rc-tests">', '<script type="text/plain" class="rc-tests" data-pagefind-ignore>')
+        $html = [regex]::Replace($html, '<nav class="nav-wrapper"', '<nav class="nav-wrapper" data-pagefind-ignore>')
+        [System.IO.File]::WriteAllText($file.FullName, $html, $utf8)
+    }
+    $npx = Get-Command npx -ErrorAction SilentlyContinue
+    if ($null -eq $npx) {
+        Write-Host 'Внимание: не найдена команда npx (Node.js) — поиск по сайту не построен.'
+    }
+    else {
+        # Журнал Pagefind идёт в поток ошибок — как у mdBook, на время запуска режим смягчаем.
+        $ErrorActionPreference = 'Continue'
+        Push-Location $root
+        try {
+            & $npx.Source --yes "pagefind@$pagefindVersion" --site $bookOut 2>&1 | ForEach-Object { "$_" }
+            $pagefindCode = $LASTEXITCODE
+        }
+        finally {
+            Pop-Location
+            $ErrorActionPreference = 'Stop'
+        }
+        if ($pagefindCode -ne 0 -or -not (Test-Path (Join-Path $bookOut 'pagefind\pagefind.js'))) {
+            Write-Host "Внимание: Pagefind не построил поиск (код $pagefindCode)."
+        }
+    }
+}
+
 # --- 8. Поисковые роботы (только публичная версия) -----------------------------
 
 # Адрес сайта — из book.toml (ключ site-url). Без него шаг пропускается.

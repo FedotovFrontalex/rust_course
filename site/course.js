@@ -1,5 +1,5 @@
 // Сайт курса: интерактивные тесты и экзамены, проверка задач урока на Rust Playground,
-// прогресс читателя (хранится в его браузере) и цели счётчика посещений.
+// прогресс читателя (хранится в его браузере), поиск по сайту и цели счётчика посещений.
 // Разметку для этого готовит tools/build-site.ps1. Подписи служебных элементов
 // сайта переводит ru.js; этот файл загружается после него.
 (function () {
@@ -68,6 +68,12 @@
     const where = { lesson: lessonId || key || 'main' };
     const onPrintPage = /print\.html?$/.test(location.pathname);
     const main = document.querySelector('main');
+
+    // Корень сайта: там лежит этот сценарий, индекс поиска и список умений.
+    function rootUrl() {
+        const own = Array.from(document.scripts).map(script => script.src).find(src => /\/course-[0-9a-f]+\.js$/.test(src));
+        return new URL('.', own || location.href);
+    }
 
     // ---------- Тесты и экзамены ----------
 
@@ -558,6 +564,103 @@
         buttons.appendChild(link);
     }
 
+    // ---------- Поиск по сайту ----------
+    // Индекс Pagefind собирается при сборке сайта и лежит в папке pagefind рядом
+    // со страницами. Скрипт поиска подгружается, когда читатель впервые открывает окно.
+    const searchStrings = {
+        placeholder: 'Поиск по курсу',
+        clear_search: 'Очистить',
+        load_more: 'Показать ещё',
+        search_label: 'Поиск по курсу',
+        filters_label: 'Фильтры',
+        zero_results: 'По запросу «[SEARCH_TERM]» ничего не найдено',
+        many_results: 'Результатов по запросу «[SEARCH_TERM]»: [COUNT]',
+        one_result: 'По запросу «[SEARCH_TERM]» — одна страница',
+        total_zero_results: 'Ничего не найдено',
+        total_one_result: 'Один результат',
+        total_many_results: 'Результатов: [COUNT]',
+        alt_search: 'По запросу «[SEARCH_TERM]» ничего не найдено. Показаны результаты по запросу «[DIFFERENT_TERM]»',
+        search_suggestion: 'По запросу «[SEARCH_TERM]» ничего не найдено. Попробуйте один из вариантов:',
+        searching: 'Ищем «[SEARCH_TERM]»…',
+        results_label: 'Результаты поиска',
+        keyboard_navigate: 'перемещение',
+        keyboard_select: 'выбрать',
+        keyboard_clear: 'очистить',
+        keyboard_close: 'закрыть',
+        keyboard_search: 'поиск',
+        error_search: 'Поиск не выполнился',
+        filter_selected_one: 'Выбрано: [COUNT]',
+        filter_selected_many: 'Выбрано: [COUNT]',
+        input_hint: 'Результаты появятся по мере ввода',
+        loading: 'Загрузка'
+    };
+
+    function initSearch() {
+        const buttons = document.querySelector('.right-buttons');
+        if (!buttons || buttons.querySelector('.rc-search-button') || onPrintPage) return;
+        const base = rootUrl();
+        let overlay = null;
+        let loading = null;
+        const close = () => { if (overlay) overlay.hidden = true; };
+        const focusInput = () => {
+            const input = overlay ? overlay.querySelector('input') : null;
+            if (input) input.focus();
+        };
+        const open = () => {
+            if (!overlay) {
+                overlay = element('div', 'rc-search');
+                overlay.innerHTML = '<div class="rc-search-panel" role="dialog" aria-label="Поиск по курсу">' +
+                    '<button type="button" class="rc-search-close" aria-label="Закрыть поиск">&times;</button>' +
+                    '<div class="rc-search-box"></div></div>';
+                overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
+                overlay.querySelector('.rc-search-close').addEventListener('click', close);
+                document.body.appendChild(overlay);
+            }
+            overlay.hidden = false;
+            if (!loading) {
+                const box = overlay.querySelector('.rc-search-box');
+                const bundle = new URL('pagefind/', base).href;
+                // Стили интерфейса поиска лежат отдельным файлом — скрипт их сам не подключает.
+                const load = (tag, props) => new Promise((done, fail) => {
+                    const node = document.createElement(tag);
+                    node.onload = () => done();
+                    node.onerror = () => fail(new Error(props.href || props.src));
+                    Object.assign(node, props);
+                    document.head.appendChild(node);
+                });
+                box.textContent = 'Идёт загрузка поиска…';
+                loading = Promise.all([
+                    load('link', { rel: 'stylesheet', href: bundle + 'pagefind-ui.css' }),
+                    load('script', { src: bundle + 'pagefind-ui.js' })
+                ]).then(() => {
+                    box.textContent = '';
+                    new window.PagefindUI({ element: box, bundlePath: bundle, showSubResults: true, showImages: false, translations: searchStrings });
+                }).catch(() => {
+                    box.textContent = 'Поиск временно недоступен.';
+                    loading = null;
+                });
+            }
+            if (loading) loading.then(focusInput, focusInput);
+        };
+        const toggle = element('button', 'icon-button rc-search-button');
+        toggle.type = 'button';
+        toggle.title = 'Поиск по курсу (`/`)';
+        toggle.setAttribute('aria-label', 'Поиск по курсу');
+        toggle.innerHTML = '<span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"/></svg></span>';
+        toggle.addEventListener('click', open);
+        buttons.insertBefore(toggle, buttons.firstChild);
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && overlay && !overlay.hidden) { close(); return; }
+            const target = event.target;
+            const typing = target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
+            if (typing) return;
+            if (event.key === '/' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')) {
+                event.preventDefault();
+                open();
+            }
+        });
+    }
+
     // ---------- Цели счётчика на обычных действиях ----------
 
     function initGoals() {
@@ -580,6 +683,7 @@
         initProgress();
         initFeedback();
         initGoals();
+        initSearch();
     }
 
     if (document.readyState === 'loading') {

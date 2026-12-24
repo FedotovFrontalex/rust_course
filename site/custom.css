@@ -303,3 +303,53 @@ body.ayu .rc-fail .rc-check-summary {
 .rc-resume p {
     margin: 0;
 }
+
+/* Поиск по сайту (Pagefind): окно поверх страницы; скрипт поиска подгружается при первом открытии. */
+.rc-search[hidden] {
+    display: none;
+}
+
+.rc-search {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1000;
+    padding: 8vh 16px 16px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.rc-search-panel {
+    position: relative;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 28px 24px 24px;
+    border: 1px solid var(--theme-popup-border);
+    border-radius: 8px;
+    background-color: var(--bg);
+    color: var(--fg);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    --pagefind-ui-scale: 0.95;
+    --pagefind-ui-primary: var(--links);
+    --pagefind-ui-text: var(--fg);
+    --pagefind-ui-background: var(--bg);
+    --pagefind-ui-border: var(--theme-popup-border);
+    --pagefind-ui-tag: var(--searchresults-header-fg, var(--fg));
+    --pagefind-ui-font: inherit;
+}
+
+.rc-search-close {
+    position: absolute;
+    top: 6px;
+    right: 12px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--fg);
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+}
