@@ -48,7 +48,7 @@ TAIL_PATH = re.compile(r'^\s*#\[path\s*=\s*"[^"]*\.rs"\]\s*;?\s*$')
 TAIL_CFG = re.compile(r"^\s*#\[cfg\(.*\)\]\s*$")
 TAIL_MOD = re.compile(r"^\s*(pub(\([a-z]+\))? )?mod \w+;\s*$")
 MODULE = re.compile(r"(?m)^\s*(pub(\([a-z]+\))? )?mod (exam|lesson_\d\d);\s*$")
-SKIP = {("m14-macros", "lesson_06"): "lesson_06_ui"}
+SKIP = {("m14-macros", "lesson_06"): "lesson_06_error_messages"}
 # Решения не попадают в архив задач: папка src/solutions или файл solutions.rs в папке src
 # (так лежат решения крейта процедурных макросов Модуля 14). Папка target — сборка,
 # wip — сообщения компилятора, которые оставляет trybuild после запуска тестов урока

@@ -49,8 +49,9 @@ jobs:
           - { module: m11-concurrency, stubs: false }
           - { module: m12-asynchronous, stubs: true }
           - { module: m13-unsafe-c, stubs: false }
-          # Тест lesson_06_ui читатель настраивает сам (задача со звёздочкой урока 14.6).
-          - { module: m14-macros, stubs: false, args: "-- --skip lesson_06_ui" }
+          # Тест lesson_06_error_messages читатель настраивает сам: это задача со звёздочкой
+          # урока 14.6, эталонные сообщения компилятора создаёт решающий.
+          - { module: m14-macros, stubs: false, args: "-- --skip lesson_06_error_messages" }
           - { module: m15-ecosystem, stubs: true }
           - { module: m16-web-internals, stubs: true }
           - { module: m17-backend, stubs: true }
