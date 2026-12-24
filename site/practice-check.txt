@@ -1,9 +1,9 @@
 m00-start/lesson_01	no	none	none	-	-	-	нет файлов задач			-			-
 m00-start/lesson_02	no	none	none	-	-	-	нет файлов задач			-			-
-m00-start/lesson_03	no	none	none	-	-	-	нет файлов задач			-			-
-m00-start/lesson_04	no	none	none	-	-	-	нет файлов задач			-			-
+m00-start/lesson_03	check	pass	ok	581760af4f82e2fe	b3286242553b7337	a37ba52f9f8ac56c				-			-
+m00-start/lesson_04	check	pass	error	005c6698d551f28e	2e6579266536c15f	1d0381defc551c84	заготовка не компилируется до решения			-			-
 m00-start/exam	no	none	none	-	-	-	нет файлов задач			-			-
-module	m00-start	error	162a47f1286edb78	error: expected `;`, found `println`; error[E0308]: mismatched types
+module	m00-start	split	f43f874923918e13	не собираются до решения: 0.4
 m01-basics/lesson_01	check	pass	ok	776f25dea8166e63	6f08558f596b9e81	795e0e79e2849fe5				-			-
 m01-basics/lesson_02	check	pass	ok	14cfb40a1f68e6ae	61b3b64930a37de1	ac2e255b27422ed5				-			-
 m01-basics/lesson_03	check	pass	ok	53c32d3aae4d774c	e98b0b5144a045d1	f879ddad13167285				-			-
@@ -77,24 +77,24 @@ m08-modules-cargo/exam	no	pass	ok	69fe9406e6648b00	6a810e16ee682eb7	addc1d8839f6
 module	m08-modules-cargo	ok	fd63945ac2fcb8f9	
 m09-advanced-traits/lesson_01	check	pass	ok	d95f8519a4c4ceb8	6d2ffe12c15acb13	ba27f8384228699c				-			-
 m09-advanced-traits/lesson_02	check	pass	ok	b7e305ea0eedc217	d40e93d37c0eb920	3b53c4e50a1f8184				-			-
-m09-advanced-traits/lesson_03	no	pass	error	899090d6f1ef1549	a9d20adf8e56a8cb	4640cfd96e1dd153	в браузере другие ошибки, чем в крейте			-			-
-m09-advanced-traits/lesson_04	no	pass	error	3d5e3198c357b0f8	3185d0b45988c1d3	f4e8f4df1a226c1f	в браузере другие ошибки, чем в крейте			-			-
-m09-advanced-traits/lesson_05	no	pass	error	6efc6a8ea8702225	77f12512dde5795f	4d177da42efe6eaf	в браузере другие ошибки, чем в крейте			-			-
+m09-advanced-traits/lesson_03	check	pass	error	899090d6f1ef1549	a9d20adf8e56a8cb	4640cfd96e1dd153	заготовка не компилируется до решения			-			-
+m09-advanced-traits/lesson_04	check	pass	error	3d5e3198c357b0f8	3185d0b45988c1d3	f4e8f4df1a226c1f	заготовка не компилируется до решения			-			-
+m09-advanced-traits/lesson_05	check	pass	error	6efc6a8ea8702225	77f12512dde5795f	4d177da42efe6eaf	заготовка не компилируется до решения			-			-
 m09-advanced-traits/lesson_06	check	pass	ok	45020001d7276817	5f08a3b6ef9d95d9	cde318267fa24de3				-			-
 m09-advanced-traits/lesson_07	check	pass	ok	65c24fa89a8392c2	ce4a1f0bf1a25a78	85ba827f6c27f464				-			-
-m09-advanced-traits/exam	no	pass	error	75f803b5ff043728	ee565433dc5ce95b	e673b4092f6a08b1	в браузере другие ошибки, чем в крейте			-			-
-module	m09-advanced-traits	error	42978677e6ed059b	error[E0277]: the size for values of type `[{integer}]` cannot be known at compilation time; error[E0277]: the size for 
+m09-advanced-traits/exam	check	pass	error	75f803b5ff043728	ee565433dc5ce95b	e673b4092f6a08b1	заготовка не компилируется до решения			-			-
+module	m09-advanced-traits	split	42978677e6ed059b	не собираются до решения: 9.3, 9.4, 9.5, экзамен
 m10-testing-quality/lesson_01	check	pass	ok	04f8166f9179c3d6	9d1280a1e5995070	6aea2a227fa25d0f				-			-
 m10-testing-quality/lesson_02	no	none	none	0b959d5acda943d0	-	a06a08bfc30f86dc	нет файлов задач			-			-
 m10-testing-quality/lesson_03	no	pass	ok	5919e68c1c4cd1ba	c3544be04e0d114d	66a83df7d2cda6ad				-			-
 m10-testing-quality/lesson_04	no	pass	ok	3c09d70a900fefac	9e34131135607854	bda52952cdff4023				-			-
 m10-testing-quality/lesson_05	no	pass	ok	89a9eac9b1b3e5d7	eaee7582215cee46	740f279f31d8701f				-			-
-m10-testing-quality/lesson_06	no	pass	error	9d90e8e10a39b27b	22be760481441471	6a5141e569b6e3e4	в браузере другие ошибки, чем в крейте			-			-
+m10-testing-quality/lesson_06	check	pass	error	9d90e8e10a39b27b	22be760481441471	6a5141e569b6e3e4	заготовка не компилируется до решения			-			-
 m10-testing-quality/lesson_07	no	pass	error	f6c36432d3d5cf90	d1b9b92593ea872f	f3c76bd1713febe0				-			-
 m10-testing-quality/exam	no	pass	ok	c4bd12dc7b8255f6	912907f1479df50e	779c248649a104df				-			-
-module	m10-testing-quality	ok	4c25e44feaf50ec4	
+module	m10-testing-quality	split	4c25e44feaf50ec4	не собираются до решения: 10.6, 10.7
 m11-concurrency/lesson_01	check	pass	ok	a38b7e79c5e5b4a0	51932d2c1aa572ea	43b23800300948ef				-			-
-m11-concurrency/lesson_02	no	pass	error	8beb417fdd1469bf	73f9a218294f1cf2	7ecff14819a2ea4a	в браузере другие ошибки, чем в крейте			-			-
+m11-concurrency/lesson_02	check	pass	error	8beb417fdd1469bf	73f9a218294f1cf2	7ecff14819a2ea4a	заготовка не компилируется до решения			-			-
 m11-concurrency/lesson_03	check	pass	ok	fa566d603ecff7eb	08cf025dbe699a14	a24c52a41e1d46fe				-			-
 m11-concurrency/lesson_04	check	pass	ok	7bfa50e03ddbd223	38839364524a6b2a	07ee8e56f05ae75d				-			-
 m11-concurrency/lesson_05	check	pass	ok	86843d939d2899da	cacb676d578e4322	d8c6ee695b592cdc				-			-
@@ -102,7 +102,7 @@ m11-concurrency/lesson_06	check	pass	ok	017bc3829bab56e1	a577c78633f35df9	f26d45
 m11-concurrency/lesson_07	no	pass	ok	2a011f58be7a47c2	67b5490cece0950e	675caefbaf027bdd				-			-
 m11-concurrency/lesson_08	check	pass	ok	2935b7df1f27cae1	59995f07456e9bed	e34869687b407708				-			-
 m11-concurrency/exam	check	pass	ok	9e4c73afe5782f91	3e237ae4f90fb89d	1f81a2d379ecfaff				-			-
-module	m11-concurrency	ok	8b8e2b7cbdc69fd8	
+module	m11-concurrency	split	8b8e2b7cbdc69fd8	не собираются до решения: 11.2
 m12-asynchronous/lesson_01	no	pass	ok	4008588796adafa9	0ca803ed25078043	950241aad4c41482				-			-
 m12-asynchronous/lesson_02	no	pass	ok	a092edf6a986e7af	9c91dabfc97b0b64	339d168d00a06834				-			-
 m12-asynchronous/lesson_03	no	pass	ok	d91a0a9c2e808f97	b6ca54891ebea6df	3850fee3bffbeb3a				-			-
@@ -116,21 +116,21 @@ m12-asynchronous/exam	no	pass	ok	4640b25c02961cf6	9949ed1579e1c420	7bc951bde95fe
 module	m12-asynchronous	ok	c57082e72fa52f36	
 m13-unsafe-c/lesson_01	check	pass	ok	e5117262292325d1	595830c796b7920c	5d2dcb51c411eac2				-			-
 m13-unsafe-c/lesson_02	check	pass	ok	1b132ea3a4ad3e25	92c04f62b200eff5	7a1e607c43bee100				-			-
-m13-unsafe-c/lesson_03	no	pass	error	025b0ce7f9785993	2dc60be4357d5f0b	bc940631633ff970	в браузере другие ошибки, чем в крейте			-			-
+m13-unsafe-c/lesson_03	check	pass	error	025b0ce7f9785993	2dc60be4357d5f0b	bc940631633ff970	заготовка не компилируется до решения			-			-
 m13-unsafe-c/lesson_04	check	pass	ok	a9c80d809e4fb9e1	ce64a2fda838287f	45fff1e409a15c93				-			-
 m13-unsafe-c/lesson_05	check	pass	ok	d67f220126fba2e7	1f28080a620fa108	6ad736848d109fda				-			-
-m13-unsafe-c/lesson_06	no	pass	error	ab3c5682727d1b16	0bbc20394912304b	e37eacbef1c57fbc				-			-
-m13-unsafe-c/lesson_07	no	pass	error	3cff976a28d1268c	44336ad1490e324f	9317991609ac8bb5	в браузере другие ошибки, чем в крейте			-			-
-m13-unsafe-c/exam	no	pass	error	c3cd4352ce3d9612	f04074a79951446f	7154815b80f201b2				-			-
-module	m13-unsafe-c	error	e1deccdb6f4b66b8	error[E0277]: `*mut u32` cannot be sent between threads safely; error[E0277]: `*mut u8` cannot be sent between threads s
-m14-macros/lesson_01	no	pass	error	8dcfe805baa44467	064429081cdbc563	92fb649db8dc36d3	в браузере другие ошибки, чем в крейте			-			-
-m14-macros/lesson_02	no	pass	error	272f6ed3e483db2a	12082624caa66634	3dae059f28477bbb	в браузере другие ошибки, чем в крейте			-			-
+m13-unsafe-c/lesson_06	check	pass	error	ab3c5682727d1b16	0bbc20394912304b	e37eacbef1c57fbc	заготовка не компилируется до решения			-			-
+m13-unsafe-c/lesson_07	check	pass	error	3cff976a28d1268c	44336ad1490e324f	9317991609ac8bb5	заготовка не компилируется до решения			-			-
+m13-unsafe-c/exam	check	pass	error	c3cd4352ce3d9612	f04074a79951446f	7154815b80f201b2	заготовка не компилируется до решения			-			-
+module	m13-unsafe-c	split	e1deccdb6f4b66b8	не собираются до решения: 13.3, 13.6, 13.7, экзамен
+m14-macros/lesson_01	check	pass	error	8dcfe805baa44467	064429081cdbc563	92fb649db8dc36d3	заготовка не компилируется до решения			-			-
+m14-macros/lesson_02	check	pass	error	272f6ed3e483db2a	12082624caa66634	3dae059f28477bbb	заготовка не компилируется до решения			-			-
 m14-macros/lesson_03	no	pass	ok	22b65e6517beef3d	8a94da4d4a19a0b0	918f42cc54aec459		derive/src/tasks.rs	урока 14.3	91f57e7ec2442d24	derive/src/solutions.rs	урока 14.3	59d18fa725b6ca98
 m14-macros/lesson_04	no	pass	ok	80f3ba58fa27224d	2d6f01b3c1ee4a74	4f56bc9dae5a9a11		derive/src/tasks.rs	урока 14.4	91f57e7ec2442d24	derive/src/solutions.rs	урока 14.4	59d18fa725b6ca98
 m14-macros/lesson_05	no	pass	ok	13ac774ab0ba5185	57d002afbfef706e	dd17042ac784ec54		derive/src/tasks.rs	урока 14.5	91f57e7ec2442d24	derive/src/solutions.rs	урока 14.5	59d18fa725b6ca98
 m14-macros/lesson_06	check	pass	ok	e65dee4424a7c67d	b774c73eb74dc878	481e55631789963b		derive/src/tasks.rs	урока 14.6	91f57e7ec2442d24	derive/src/solutions.rs	урока 14.6	59d18fa725b6ca98
 m14-macros/exam	no	pass	error	b64be4e75eebcbed	9ba96feb89a180df	66b7e0626d9fb28c		derive/src/tasks.rs	экзамена	91f57e7ec2442d24	derive/src/solutions.rs	экзамена	59d18fa725b6ca98
-module	m14-macros	split	41aa0f0faa739e21	не собираются до решения: 14.1, 14.2, экзамен
+module	m14-macros	split	36970eebc23ea12f	не собираются до решения: 14.1, 14.2, экзамен
 m15-ecosystem/lesson_01	no	pass	ok	2a08cf1d3e4c9398	eaefa4ba515faf3a	967aa22528d0b1de				-			-
 m15-ecosystem/lesson_02	no	pass	ok	74185a7edb640228	37db7dd31eddde4d	4bb7b34064b37f87				-			-
 m15-ecosystem/lesson_03	no	pass	ok	137a7e9afba23de5	48932c0ee5c49432	6b04c9105b8fefdf				-			-
@@ -167,8 +167,8 @@ m18-performance/lesson_04	check	pass	ok	28a1aaeb966dad61	711c926e48d3dcd4	87bd47
 m18-performance/lesson_05	check	pass	ok	0b7c6769e971f915	e0b352f3583a8858	03aa5d69934dc293				-			-
 m18-performance/lesson_06	check	pass	ok	5a2c3c28dad927d9	a816ffa578013178	c98eb9bf465d79da				-			-
 m18-performance/lesson_07	check	pass	ok	8f959ada8bfb651b	38eb43f535f1b8dc	a0683d6c71f6807e				-			-
-m18-performance/exam	no	pass	error	9198af5cd1130e4d	679cfb1226d07b53	3966fa60393f2dac	в браузере другие ошибки, чем в крейте			-			-
-module	m18-performance	error	ac9608d4ff2c0319	error[E0599]: the method `clone` exists for struct `Vec<exam::Entry>`, but its trait bounds were not satisfied
+m18-performance/exam	check	pass	ok	5920917e5b61b5d7	679cfb1226d07b53	3966fa60393f2dac				-			-
+module	m18-performance	ok	0d4b57781b7db685	
 m19-engineering/lesson_01	check	pass	ok	7226eaf28e4c9af3	3b4931506545613a	9d415752457670f0				-			-
 m19-engineering/lesson_02	check	pass	ok	64a89d10bc3532c4	4a143a62f3abbabd	5e3fb1441c73b527				-			-
 m19-engineering/lesson_03	check	pass	ok	dc9c3fe3f3c998bd	a1c50edb524dd545	bfbc7d17e3d648ce				-			-

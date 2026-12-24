@@ -6,32 +6,71 @@ edition = "2024"
 [features]
 solutions = []
 
+# Программы проекта «Почини программы»: сломанные (fix_*) и исправленные (fixed_*).
+# В тесты они не собираются — `cargo test` проверяет только задачи уроков.
+
+[[bin]]
+name = "fix_01"
+path = "src/bin/fix_01.rs"
+test = false
+
+[[bin]]
+name = "fix_02"
+path = "src/bin/fix_02.rs"
+test = false
+
+[[bin]]
+name = "fix_03"
+path = "src/bin/fix_03.rs"
+test = false
+
+[[bin]]
+name = "fix_04"
+path = "src/bin/fix_04.rs"
+test = false
+
+[[bin]]
+name = "fix_05"
+path = "src/bin/fix_05.rs"
+test = false
+
+[[bin]]
+name = "fix_06"
+path = "src/bin/fix_06.rs"
+test = false
+
 [[bin]]
 name = "fixed_01"
 path = "src/solutions/fixed_01.rs"
 required-features = ["solutions"]
+test = false
 
 [[bin]]
 name = "fixed_02"
 path = "src/solutions/fixed_02.rs"
 required-features = ["solutions"]
+test = false
 
 [[bin]]
 name = "fixed_03"
 path = "src/solutions/fixed_03.rs"
 required-features = ["solutions"]
+test = false
 
 [[bin]]
 name = "fixed_04"
 path = "src/solutions/fixed_04.rs"
 required-features = ["solutions"]
+test = false
 
 [[bin]]
 name = "fixed_05"
 path = "src/solutions/fixed_05.rs"
 required-features = ["solutions"]
+test = false
 
 [[bin]]
 name = "fixed_06"
 path = "src/solutions/fixed_06.rs"
 required-features = ["solutions"]
+test = false

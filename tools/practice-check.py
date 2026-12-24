@@ -30,6 +30,7 @@
 Прошлые результаты лежат во временной папке: повторный запуск после правки нескольких
 уроков проверяет только их.
 """
+import glob
 import hashlib
 import json
 import os
@@ -38,6 +39,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 MANIFEST = "site/practice-check.txt"
@@ -53,8 +55,10 @@ SKIP = {("m14-macros", "lesson_06"): "lesson_06_ui"}
 # (в git они не попадают, поэтому на машине, где собирается сайт, их нет).
 EXCLUDED = re.compile(r"(^|[\\/])(target|\.git|wip)([\\/]|$)|(^|[\\/])src[\\/]solutions([\\/]|\.rs$)")
 # Модуль, где заготовки разных уроков мешают друг другу: весь крейт с заготовками не собирается,
-# пока не решены некоторые уроки. Архив такого модуля состоит из папок по уроку.
-SPLIT_MODULES = {"m14-macros"}
+# пока не решены некоторые уроки (задача которых — дописать то, чего не хватает). Архив такого
+# модуля состоит из папок по уроку.
+SPLIT_MODULES = {"m00-start", "m14-macros", "m09-advanced-traits", "m10-testing-quality", "m11-concurrency",
+                 "m13-unsafe-c"}
 # Урок, чья заготовка или решение лежат не в стандартных файлах, а в другом файле практики
 # (крейт процедурных макросов): путь от practice/, признак элементов «/// Задача N …» этого урока.
 # Пустой путь — своего файла нет.
@@ -138,8 +142,40 @@ def assemble(code, tests, name):
 
 
 def errors_of(text):
-    return sorted(set(line for line in text.split("\n")
-                      if line.startswith("error[") or (line.startswith("error:") and "could not compile" not in line)))
+    """Первые строки ошибок — без сводки `aborting due to …` и без пути модуля урока:
+    в браузерной сборке модуль урока становится корнем крейта, и `lesson_03::Counter`
+    там называется просто `Counter`."""
+    errors = set()
+    for line in text.split("\n"):
+        if line.startswith("error: aborting due to"):
+            continue
+        if line.startswith("error[") or (line.startswith("error:") and "could not compile" not in line):
+            errors.add(re.sub(r"\b(lesson_\d\d|exam)::", "", line))
+    return sorted(errors)
+
+
+# Крейты, которые есть на Rust Playground: для браузерной проверки они берутся
+# откомпилированными в папке сборки модуля — как их собирает `cargo test`.
+PLAYGROUND_CRATES = ("libc",)
+
+
+def extern_flags(mod_dir, code):
+    """Аргументы rustc `--extern` для крейтов из PLAYGROUND_CRATES, если код их использует."""
+    flags = []
+    for crate in PLAYGROUND_CRATES:
+        if not re.search(r"(^|\W)" + crate + r"\s*::", code):
+            continue
+        # Cargo 1.100 раскладывает единицы сборки по папкам debug/build/<пакет>/<сумма>/out,
+        # поэтому библиотека ищется рекурсивно по всей папке отладочной сборки.
+        debug = os.path.join(PROBE, "target", os.path.basename(mod_dir), "debug")
+        libs = glob.glob(os.path.join(debug, "**", "lib" + crate + "-*.rlib"), recursive=True)
+        if not libs:
+            run(["cargo", "build", "--quiet"], copy_practice(mod_dir, ""), cargo_env(mod_dir), 1800)
+            libs = glob.glob(os.path.join(debug, "**", "lib" + crate + "-*.rlib"), recursive=True)
+        if libs:
+            newest = max(libs, key=os.path.getmtime)
+            flags += ["--extern", crate + "=" + newest, "-L", "dependency=" + os.path.dirname(newest)]
+    return flags
 
 
 def run(cmd, cwd, env, timeout):
@@ -152,11 +188,20 @@ def run(cmd, cwd, env, timeout):
 
 
 def copy_practice(mod_dir, name):
-    """Копия крейта практики без папки сборки; возвращает её путь."""
+    """Копия крейта практики без папки сборки; возвращает её путь.
+
+    Время изменения всех файлов ставится текущим. copytree переносит прежние метки
+    времени, и Cargo в общей папке сборки считал копию свежей, не пересобирал её
+    и сообщал успех, даже когда заготовки уже не компилировались (так были выпущены
+    нерабочие архивы модулей 10 и 11)."""
     dst = os.path.join(PROBE, "crate", os.path.basename(mod_dir) + ("_" + name if name else ""))
     if os.path.isdir(dst):
         shutil.rmtree(dst)
     shutil.copytree(os.path.join(mod_dir, "practice"), dst, ignore=shutil.ignore_patterns("target", ".git"))
+    now = time.time()
+    for folder, dirs, files in os.walk(dst):
+        for file in files:
+            os.utime(os.path.join(folder, file), (now, now))
     return dst
 
 
@@ -167,7 +212,8 @@ def cargo_env(mod_dir):
 def split_copy(mod_dir, name):
     """Копия крейта практики, где оставлен один урок: так раскладывается архив модуля
     из SPLIT_MODULES. Остаётся общее для всех уроков (манифест, крейт процедурных
-    макросов) и файлы, чьё имя начинается с имени урока."""
+    макросов, папки benches, examples и src/bin — их цели объявлены в манифесте) и файлы,
+    чьё имя начинается с имени урока."""
     dst = copy_practice(mod_dir, "split_" + name)
     for folder, dirs, names in os.walk(dst):
         dirs[:] = [d for d in dirs if d not in ("target", ".git")]
@@ -175,7 +221,8 @@ def split_copy(mod_dir, name):
             path = os.path.join(folder, file)
             parts = os.path.relpath(path, dst).replace(os.sep, "/").split("/")
             stem = parts[-1].split(".")[0]
-            shared = parts[0] in ("Cargo.toml", "Cargo.lock", "derive")
+            shared = (parts[0] in ("Cargo.toml", "Cargo.lock", "derive", "benches", "examples")
+                      or parts[:2] == ["src", "bin"])
             own = (parts[0] == "src" and parts[-1] == "lib.rs" or stem.startswith(name)
                    or parts[0] == "tests" and len(parts) > 2)
             if EXCLUDED.search("/".join(parts)) or not (shared or own):
@@ -186,7 +233,7 @@ def split_copy(mod_dir, name):
             if not os.listdir(full):
                 os.rmdir(full)
     lib = os.path.join(dst, "src", "lib.rs")
-    text = MODULE.sub(lambda m: m.group(0) if m.group(3) == name else "", read(lib))
+    text = keep_modules(read(lib), {name})
     with open(lib, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     return dst
@@ -204,10 +251,11 @@ def browser_check(mod_dir, name, work):
             result[label] = ("skip", [])
             continue
         src = os.path.join(work, f"{os.path.basename(mod_dir)}_{name}_{label}.rs")
+        assembled = assemble(code, read(tests), name)
         with open(src, "w", encoding="utf-8", newline="\n") as f:
-            f.write(assemble(code, read(tests), name))
+            f.write(assembled)
         rc, out = run(["rustc", "--test", "--edition", "2024", "--crate-name", "rc_check",
-                       src, "-o", src + ".exe"], work, os.environ.copy(), 240)
+                       src, "-o", src + ".exe"] + extern_flags(mod_dir, assembled), work, os.environ.copy(), 240)
         if rc != 0 or label == "stub":
             # Заготовке достаточно компилироваться: её тесты падают на `todo!()`.
             result[label] = ("ok" if rc == 0 else "error", errors_of(out))
@@ -217,6 +265,28 @@ def browser_check(mod_dir, name, work):
         result[label] = ("pass" if rc == 0 and m and m.group(3) == "0" else "fail",
                          [m.group(0)] if m else out[-300:])
     return result
+
+
+def keep_modules(text, keep):
+    """Оставляет в файле объявления `mod …;` только перечисленных модулей.
+    Атрибуты `#[...]` над удалённым объявлением удаляются вместе с ним: иначе они
+    прилипают к следующему объявлению (так подключается заготовка урока 0.4)."""
+    out, pending = [], []
+    for line in text.split("\n"):
+        if re.match(r"^#\[[^\]]*\]\s*$", line.strip()):
+            pending.append(line)
+            continue
+        m = MODULE.match(line)
+        if m:
+            if m.group(3) in keep:
+                out += pending
+                out.append(line)
+            pending = []
+            continue
+        out += pending
+        pending = []
+        out.append(line)
+    return "\n".join(out)
 
 
 def probe(mod_dir, name, work, with_solution):
@@ -233,8 +303,7 @@ def probe(mod_dir, name, work, with_solution):
         if not os.path.isfile(path):
             absent.append("/".join(rel))
             continue
-        text = read(path)
-        text = MODULE.sub(lambda m: m.group(0) if m.group(3) in keep_names else "", text)
+        text = keep_modules(read(path), keep_names)
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
     if absent:
@@ -300,7 +369,7 @@ def check_crate(mod_dir, items=()):
             rc, _ = run(["cargo", "test", "--quiet", "--no-run"], split_copy(mod_dir, name), cargo_env(mod_dir), 1800)
             if rc != 0:
                 broken.append("экзамен" if name == "exam"
-                              else f"{os.path.basename(mod_dir)[1:].split('-')[0].lstrip('0')}.{int(name[8:10])}")
+                              else f"{int(os.path.basename(mod_dir)[1:3])}.{int(name[8:10])}")
         return "split", ("не собираются до решения: " + ", ".join(broken) if broken else "")
     rc, out = run(["cargo", "test", "--quiet", "--no-run"], copy_practice(mod_dir, ""), cargo_env(mod_dir), 1800)
     return ("ok", "") if rc == 0 else ("error", "; ".join(errors_of(out)[:2])[:120])
@@ -351,7 +420,7 @@ def check_module(mod_dir, cache):
         crate, note = known[1]
     else:
         crate, note = check_crate(mod_dir, items)
-        fresh[name] = [[kit], [crate, note]]
+        fresh[name] = [[TOOL, kit], [crate, note]]
     rows.append(["module", os.path.basename(mod_dir), crate, kit, note])
     return rows, fresh
 

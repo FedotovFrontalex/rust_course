@@ -6,7 +6,7 @@
 //! Эталонные решения: `cargo test --features solutions exam`.
 
 /// Запись парсера для задачи 4 — дана готовой.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone)]
 pub struct Entry {
     pub key: String,
     pub value: String,

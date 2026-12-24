@@ -536,6 +536,7 @@ $kitOf = @{}           # папка модуля → @{ Build; Hash }
 $blockersOf = @{}      # папка модуля → уроки, чья заготовка не компилируется до решения задачи
 $blockersByDesign = @{}  # папка модуля → решения таких уроков проходят тесты, то есть это замысел, а не ошибка
 $hasCheck = @{}         # папка модуля → хотя бы один урок проверяется кнопкой «Проверить»
+$needsLocalTasks = @{}  # папка модуля → есть задачи с файлами, которые не проверить кнопкой
 $manifestPath = Join-Path $site 'practice-check.txt'
 if (Test-Path $manifestPath) {
     foreach ($line in [System.IO.File]::ReadAllLines($manifestPath)) {
@@ -559,6 +560,9 @@ if (Test-Path $manifestPath) {
                 if ($f[2] -ne 'pass') { $blockersByDesign[$module] = $false }
             }
             if ($f[1] -eq 'check') { $hasCheck[$f[0].Split('/')[0]] = $true }
+            # В модуле есть задачи с файлами, которые не проверить кнопкой: им нужно
+            # пояснение, как работать дома, если архиву модуля не выпущен.
+            if ($f[3] -ne 'none' -and $f[1] -ne 'check') { $needsLocalTasks[$f[0].Split('/')[0]] = $true }
         }
     }
 }
@@ -615,7 +619,7 @@ function Get-KitWhere($dir, $kind) {
 function Get-KitCaveat($dir) {
     $note = $kitOf[$dir].Note
     if ($kitOf[$dir].Build -ne 'split' -or $note -notmatch 'не собираются до решения: (.+)$') { return '' }
-    $caveat = ' Не собираются, пока не написаны заготовки: папки {0}.' -f $Matches[1]
+    $caveat = ' Не собираются, пока задачи не решены: папки {0}.' -f $Matches[1]
     return $caveat
 }
 
@@ -841,7 +845,14 @@ function Add-Practice($text, $page, $book) {
     $starter = New-Object System.Collections.Generic.List[string]
     $starter.Add('')
     if ($checkable) {
-        $starter.Add('**Заготовка задач.** Вписывайте решение вместо `todo!()` прямо в этом блоке и нажимайте «Проверить» над кодом (или `Ctrl`+`Enter`): тесты урока выполнятся на сервере Rust Playground.')
+        # Код без `todo!()` — задачи «почини программу по сообщению компилятора» (урок 0.4).
+        if ($stubCode -match 'todo!\(') {
+            $intro = '**Заготовка задач.** Вписывайте решение вместо `todo!()` прямо в этом блоке и нажимайте «Проверить» над кодом (или `Ctrl`+`Enter`): тесты урока выполнятся на сервере Rust Playground.'
+        }
+        else {
+            $intro = '**Заготовка задач.** Код пока не компилируется — это задумано. Нажимайте «Проверить» над кодом (или `Ctrl`+`Enter`), читайте сообщение компилятора и исправляйте: тесты урока выполнятся на сервере Rust Playground.'
+        }
+        $starter.Add($intro)
     }
     elseif ($stubCode -ne '') {
         $starter.Add('**Заготовка задач.** Код, с которого начинается решение.')
@@ -894,7 +905,9 @@ function Add-Practice($text, $page, $book) {
             'команда `cargo test {2}` проверит эти задачи.' + (Get-KitCaveat $book.Dir)) -f $link, (Get-KitWhere $book.Dir $page.Kind), $name
         $callout.Add($tip)
     }
-    else {
+    elseif (-not $checkable) {
+        # Урок без кнопки в модуле без архива: читателю нужен способ проверить задачи дома.
+        # Проверяемому кнопкой уроку архив не нужен — блока нет.
         $callout.AddRange([string[]](New-NoKitNote $book.Dir))
     }
 
@@ -1048,18 +1061,37 @@ function Get-SplitKit($module, $book) {
     $items = New-Object System.Collections.Generic.List[object]
     $base = Join-Path $module 'practice'
     $moduleLine = '^\s*(pub(\([a-z]+\))? )?mod (exam|lesson_\d\d);\s*$'
-    $names = @($practiceOf.Keys | Where-Object { $_.StartsWith("$($book.Dir)/") } | ForEach-Object { $_.Split('/')[1] } | Sort-Object)
+    # Уроки без файлов задач (нет заготовки и тестов) в раскладку не входят.
+    $names = @($practiceOf.Keys | Where-Object { $_.StartsWith("$($book.Dir)/") -and $practiceOf[$_].Solution -ne 'none' } | ForEach-Object { $_.Split('/')[1] } | Sort-Object)
     foreach ($name in $names) {
         foreach ($file in (Get-KitFiles $module)) {
             $rel = $file.FullName.Substring($base.Length + 1).Replace('\', '/')
             $parts = $rel.Split('/')
             $stem = [System.IO.Path]::GetFileNameWithoutExtension($rel)
-            $shared = $parts[0] -eq 'Cargo.toml' -or $parts[0] -eq 'Cargo.lock' -or $parts[0] -eq 'derive'
+            # Общее для всех уроков: манифест, крейт процедурных макросов и папки benches,
+            # examples и src/bin (их цели объявлены в манифесте). Так же раскладывает копию
+            # функция split_copy инструмента practice-check.py.
+            $shared = $parts[0] -eq 'Cargo.toml' -or $parts[0] -eq 'Cargo.lock' -or $parts[0] -eq 'derive' -or $parts[0] -eq 'benches' -or $parts[0] -eq 'examples' -or ($parts[0] -eq 'src' -and $parts[1] -eq 'bin')
             $own = ($parts[0] -eq 'src' -and $parts[-1] -eq 'lib.rs') -or $stem.StartsWith($name) -or ($parts[0] -eq 'tests' -and $parts.Count -gt 2)
             if (-not ($shared -or $own)) { continue }
             $entry = "$($book.Dir)/$name/$rel"
             if ($parts[0] -eq 'src' -and $parts[-1] -eq 'lib.rs') {
-                $kept = @([System.IO.File]::ReadAllLines($file.FullName) | Where-Object { $_ -notmatch $moduleLine -or $_.EndsWith("mod $name;") })
+                # Объявления остальных уроков убираются вместе с атрибутами `#[...]` над ними:
+                # оставленный атрибут прилип бы к следующему объявлению. Так же делает
+                # функция keep_modules инструмента practice-check.py.
+                $kept = New-Object System.Collections.Generic.List[string]
+                $pending = New-Object System.Collections.Generic.List[string]
+                foreach ($line in [System.IO.File]::ReadAllLines($file.FullName)) {
+                    if ($line.Trim() -match '^#\[[^\]]*\]$') { $pending.Add($line); continue }
+                    if ($line -match $moduleLine) {
+                        if ($line.Trim() -eq "pub mod $name;") { $kept.AddRange($pending); $kept.Add($line) }
+                        $pending.Clear()
+                        continue
+                    }
+                    $kept.AddRange($pending)
+                    $pending.Clear()
+                    $kept.Add($line)
+                }
                 $items.Add(@{ Entry = $entry; Text = (($kept -join "`n").TrimEnd() + "`n") })
             }
             else {
@@ -1097,7 +1129,8 @@ function New-PracticeKits {
         }
         finally { $zip.Dispose() }
     }
-    $count = @(Get-ChildItem $downloads -Filter '*-practice.zip').Count
+    # Отдельным файлом лежит общий архив всего курса — в счёт модулей он не входит.
+    $count = @(Get-ChildItem $downloads -Filter 'm??-*-practice.zip').Count
     Write-Host "Архивы задач: модулей с проверенными решениями — $count из $($books.Count)."
 }
 
@@ -1176,7 +1209,9 @@ function New-ModulePage($book) {
         $kitLine = "> **Задачи модуля — в архиве.** Скачайте [архив задач модуля](../downloads/$($book.Dir)-practice.zip) или [архив всего курса](../downloads/rust-course-practice.zip), распакуйте и откройте $(Get-KitWhere $book.Dir): команды ``cargo test …`` из уроков проверяют задачи в ней.$(Get-KitCaveat $book.Dir)"
         $out.Add($kitLine)
     }
-    elseif ($written -gt 0) {
+    elseif ($written -gt 0 -and $needsLocalTasks[$book.Dir]) {
+        # Пояснение нужно, только если в модуле есть задачи, которые не проверить кнопкой
+        # (например, заготовка не компилируется, пока задача не решена).
         $out.AddRange([string[]](New-NoKitNote $book.Dir))
     }
     if ($stuck) { $out.Add(''); $out.Add($stuck) }
