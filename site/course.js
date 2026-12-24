@@ -661,6 +661,95 @@
         });
     }
 
+    // ---------- Карта умений на главной ----------
+    // Список умений всех уроков собирается при сборке сайта (skills.json). Отмеченное
+    // читателем хранится в его браузере — те же записи, что у галочек на страницах уроков.
+    function initSkills() {
+        const box = document.getElementById('rc-skills');
+        if (!box) return;
+        fetch(new URL('skills.json', rootUrl()))
+            .then(response => response.ok ? response.json() : null)
+            .catch(() => null)
+            .then(catalog => {
+                if (!catalog || !catalog.length) return;
+                let marked = 0;
+                let total = 0;
+                const rows = [];
+                for (const module of catalog) {
+                    const acquired = [];
+                    let moduleMarked = 0;
+                    let moduleTotal = 0;
+                    for (const lesson of module.lessons || []) {
+                        const state = store.get('skills:' + lesson.url.replace(/\.html?$/, ''), []);
+                        (lesson.skills || []).forEach((skill, index) => {
+                            total += 1;
+                            moduleTotal += 1;
+                            if (state[index]) { marked += 1; moduleMarked += 1; acquired.push(skill); }
+                        });
+                    }
+                    if (moduleMarked > 0) rows.push({ title: module.title, marked: moduleMarked, total: moduleTotal, skills: acquired });
+                }
+                // Пока ничего не отмечено, на странице остаётся подсказка для нового читателя.
+                if (!marked) return;
+                box.textContent = '';
+                box.appendChild(element('p', 'rc-skills-total', 'Отмечено умений: ' + marked + ' из ' + total));
+                const list = element('div', 'rc-skills-list');
+                for (const row of rows) {
+                    const item = element('section', 'rc-skill-module');
+                    const head = element('div', 'rc-skill-head');
+                    head.appendChild(element('span', 'rc-skill-title', row.title));
+                    head.appendChild(element('span', 'rc-skill-count', row.marked + ' из ' + row.total));
+                    item.appendChild(head);
+                    const chips = element('ul', 'rc-skill-items');
+                    // Точка с запятой в конце пункта уместна в списке урока, а не в плашке.
+                    for (const skill of row.skills) chips.appendChild(element('li', null, skill.replace(/;\s*$/, '')));
+                    item.appendChild(chips);
+                    list.appendChild(item);
+                }
+                box.appendChild(list);
+            });
+    }
+
+    // ---------- «Был ли урок полезен» ----------
+    // Ответ уходит событием в счётчик (цель lesson_feedback с параметрами lesson и useful)
+    // и запоминается в браузере, чтобы не спрашивать заново.
+    function initUseful() {
+        if (lessonId === null || !main || onPrintPage) return;
+        const feedbackKey = 'feedback:' + key;
+        const box = element('div', 'rc-useful');
+        const yes = element('button', 'rc-button rc-useful-yes', 'Да');
+        const no = element('button', 'rc-button rc-useful-no', 'Нет');
+        yes.type = 'button';
+        no.type = 'button';
+        const note = element('span', 'rc-useful-note');
+        const paint = () => {
+            const state = store.get(feedbackKey, null);
+            yes.classList.toggle('rc-is-chosen', state === 'yes');
+            no.classList.toggle('rc-is-chosen', state === 'no');
+            note.textContent = '';
+            if (state === 'yes') note.textContent = 'Спасибо!';
+            if (state === 'no') {
+                const mail = element('a', null, 'Спасибо. Если чего-то не хватило — напишите нам');
+                mail.href = 'mailto:request@rust-course.ru?subject=' + encodeURIComponent('Курс Rust: урок ' + lessonId)
+                    + '&body=' + encodeURIComponent('Страница: ' + location.href + '\n\n');
+                note.appendChild(mail);
+            }
+        };
+        const answer = value => {
+            if (store.get(feedbackKey, null) !== value) goal('lesson_feedback', { useful: value, lesson: lessonId });
+            store.set(feedbackKey, value);
+            paint();
+        };
+        yes.addEventListener('click', () => answer('yes'));
+        no.addEventListener('click', () => answer('no'));
+        box.appendChild(element('span', 'rc-useful-question', 'Был ли урок полезен?'));
+        box.appendChild(yes);
+        box.appendChild(no);
+        box.appendChild(note);
+        main.appendChild(box);
+        paint();
+    }
+
     // ---------- Цели счётчика на обычных действиях ----------
 
     function initGoals() {
@@ -684,6 +773,8 @@
         initFeedback();
         initGoals();
         initSearch();
+        initSkills();
+        initUseful();
     }
 
     if (document.readyState === 'loading') {

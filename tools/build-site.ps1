@@ -1186,11 +1186,30 @@ function New-ModulePage($book) {
 
 # --- 5. Записать копии в site\src ---------------------------------------------
 
+# Умения урока — пункты списка «Что вы теперь умеете». Порядок тот же, что у галочек
+# на странице урока: состояние галочек хранится по номеру пункта.
+function Get-Skills($text) {
+    $section = [regex]::Match($text, '(?ms)^### Что вы теперь умеете\b.*?(?=^## |\z)')
+    if (-not $section.Success) { return @() }
+    $items = New-Object System.Collections.Generic.List[string]
+    foreach ($item in [regex]::Matches($section.Value, '(?m)^- \[[ xX]\] (.+)$')) {
+        $label = $item.Groups[1].Value.Trim()
+        $label = $label -replace '`', ''
+        $label = [regex]::Replace($label, '\[([^\]]+)\]\([^)]*\)', '$1')
+        $label = $label -replace '\*\*', ''
+        $items.Add($label)
+    }
+    return $items
+}
+
 New-PracticeKits
 
 # Страницы ответов к экзаменам, превращённые в заметку-переход: не для поисковиков.
 $stubPages = New-Object System.Collections.Generic.List[string]
+# Умения уроков по модулям: модуль → уроки (адрес и список умений).
+$skillsCatalog = New-Object System.Collections.Generic.List[object]
 foreach ($book in $books) {
+    $skillsLessons = New-Object System.Collections.Generic.List[object]
     $targetDir = Join-Path $src $book.Dir
     New-Item -ItemType Directory -Force $targetDir | Out-Null
     # Ответы к экзамену показываются на странице экзамена — тем же блоком, что открывается после теста.
@@ -1220,8 +1239,28 @@ foreach ($book in $books) {
             }
         }
         Write-Text (Join-Path $targetDir $page.File.Name) $pageText
+        if ($page.Kind -eq 'lesson') {
+            # Умения урока — для карты умений на главной (site\course.js).
+            $skillsLessons.Add([ordered]@{ url = "$($book.Dir)/$($page.File.BaseName).html"; skills = @(Get-Skills $pageText) })
+        }
     }
+    $skillsCatalog.Add([ordered]@{ title = $titleOf[$book.Number]; lessons = $skillsLessons })
     Write-Text (Join-Path $targetDir 'index.md') (New-ModulePage $book)
+}
+# Список умений всех уроков: главная показывает по нему, что читатель уже отметил.
+if ($skillsCatalog.Count -gt 0) {
+    # JSON собирается построчно: ConvertTo-Json в Windows PowerShell 5.1 на такой
+    # структуре (список списков) падает с ошибкой «Типы аргумента не совпадают».
+    $jsonModules = New-Object System.Collections.Generic.List[string]
+    foreach ($module in $skillsCatalog) {
+        $jsonLessons = New-Object System.Collections.Generic.List[string]
+        foreach ($lesson in $module.lessons) {
+            $jsonSkills = @($lesson.skills | ForEach-Object { ConvertTo-Json -InputObject ([string]$_) -Compress })
+            $jsonLessons.Add('{"url":' + (ConvertTo-Json -InputObject ([string]$lesson.url) -Compress) + ',"skills":[' + ($jsonSkills -join ',') + ']}')
+        }
+        $jsonModules.Add('{"title":' + (ConvertTo-Json -InputObject ([string]$module.title) -Compress) + ',"lessons":[' + ($jsonLessons -join ',') + ']}')
+    }
+    [System.IO.File]::WriteAllText((Join-Path $src 'skills.json'), '[' + ($jsonModules -join ',') + "]`n", $utf8)
 }
 foreach ($name in @($rootTexts.Keys)) {
     $rootText = $rootTexts[$name]
